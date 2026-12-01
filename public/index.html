@@ -135,7 +135,7 @@ footer a{color:var(--blue)}
   <label class="drop" id="drop">
     <input type="file" id="file" accept="application/pdf,image/png,image/jpeg">
     <span class="drop-t">Choose a utility bill</span>
-    <span class="drop-s">PDF, PNG or JPG, up to 5 MB. Electric (kWh) or gas (therms).</span>
+    <span class="drop-s">PDF, PNG or JPG, up to 4 MB. Electric (kWh) or gas (therms).</span>
   </label>
   <p class="fine">Your file is processed in memory and never stored. It is sent to an AI model to be read, so black out anything you'd rather not share. No bill handy? Download a sample:
     <a href="/samples/office-california.pdf">office</a>, <a href="/samples/warehouse-el-paso.pdf">warehouse</a>, <a href="/samples/gas-el-paso.pdf">gas</a>, <a href="/samples/print-shop-austin.pdf">print shop</a>.</p>
@@ -289,14 +289,14 @@ async function loadPdfjs(){
 function status(t,err){const s=$("lstatus");s.textContent=t;s.classList.toggle("err",!!err)}
 
 async function run(file){
-  if(file.size>5*1024*1024)return status("Files up to 5 MB only.",true);
+  if(file.size>4*1024*1024)return status("Files up to 4 MB only.",true);
   $("lstage").hidden=true;
   status("Reading your bill… this usually takes 5–15 seconds.");
   const fd=new FormData();fd.append("bill",file);
   let data;
   try{
     const res=await fetch("/api/extract",{method:"POST",body:fd});
-    data=await res.json();
+    data=await res.json().catch(()=>({error:res.status===413?"Files up to 4 MB only.":"The server returned an unexpected response."}));
     if(!res.ok)throw new Error(data.error||"Something went wrong.");
   }catch(e){return status(e.message,true)}
   status("");

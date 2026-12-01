@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "samples": "node scripts/make-sample-pdfs.js"
+    "samples": "node scripts/make-sample-pdfs.js",
+    "build": "node scripts/copy-vendor.js"
   },
   "repository": {
     "type": "git",
@@ -29,5 +30,8 @@
   "devDependencies": {
     "pdfkit": "^0.21.0"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
 }

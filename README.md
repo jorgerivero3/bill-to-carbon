@@ -26,32 +26,41 @@ A value the model can't point to on the page is rejected, not shown. Unsupported
 | `lib/extract.js` | The single model call (tool use with a fixed schema) |
 | `lib/verify.js` | Quote checks, bill-math checks, review flags, emissions |
 | `lib/factors.js` | EPA eGRID2023 (rev. 2) and natural gas factors, grid lookup |
-| `server.js` | Express API, upload limits, per-IP and daily caps |
+| `lib/handler.js` | Upload parsing, limits, error handling (shared) |
+| `api/extract.js` | Vercel function entry |
+| `server.js` | Local dev server |
 | `public/index.html` | Step-by-step sample demo + live upload UI |
 
 ## Run locally
 
 ```bash
 npm install
-ANTHROPIC_API_KEY=sk-... npm start     # http://localhost:3000
-npm test                               # verifier tests on a sample PDF, no API key needed
-npm run samples                        # regenerate the fictional sample bills in public/samples/
+ANTHROPIC_API_KEY=sk-ant-... npm start   # http://localhost:3000
+npm test                                 # verifier tests on a sample PDF, no API key needed
+npm run samples                          # regenerate the fictional sample bills in public/samples/
 ```
 
-## Deploy on Replit
+## Deploy (Vercel + Anthropic API key)
 
-1. Import this repo into Replit.
-2. Enable **Anthropic (Replit managed)** under AI Integrations. It sets `AI_INTEGRATIONS_ANTHROPIC_API_KEY` and `AI_INTEGRATIONS_ANTHROPIC_BASE_URL`, which `lib/extract.js` reads first. Usage bills to Replit credits at public API prices.
-3. Publish with **Autoscale**.
+**1. Anthropic key**
+1. In the [Claude Console](https://platform.claude.com), create a workspace named `bill-to-carbon`.
+2. Set a monthly spend limit on that workspace. This is the real cost backstop for a public demo.
+3. Create an API key inside that workspace.
 
-Optional env: `MODEL` (default `claude-sonnet-4-6`), `DAILY_LIMIT` (default 100 uploads/day site-wide), `PER_IP_HOURLY` (default 5).
+**2. Vercel**
+1. Add New → Project → import `jorgerivero3/bill-to-carbon`. Leave framework as **Other**; `vercel.json` sets the build.
+2. Settings → Environment Variables → add `ANTHROPIC_API_KEY` (Production and Preview).
+3. Deploy. Without the key the site still loads; uploads reply "The AI service isn't configured yet."
+4. Optional: Settings → Domains → add `bill.jorgecoded.dev`, then add the CNAME Vercel shows to your DNS.
+
+**Optional env:** `MODEL` (default `claude-sonnet-4-6`), `DAILY_LIMIT` (default 100), `PER_IP_HOURLY` (default 5). The in-app limits are per server instance, so the workspace spend limit is what actually caps cost.
 
 ## Limits (v1)
 
 - Grid regions: California (CAMX), Arizona / New Mexico / El Paso (AZNM), most of Texas (ERCT), Florida (FRCC), Alaska (AKGD). Full ZIP-level lookup is next.
 - Units: kWh electricity, therms of natural gas.
 - Scanned PDFs without a text layer: upload as an image instead.
-- Uploads are processed in memory and never stored.
+- Uploads up to 4 MB (Vercel request limit), processed in memory and never stored.
 
 ## Data sources
 
