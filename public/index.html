@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Utility Bill to Carbon Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: calm, precise, product-demo; Apple-minimal
+   IDEA: a paper utility bill being read, and a clean report filling in beside it
+   PICTURE: the live side-by-side demo itself, at the top
+   COLOUR and TYPE: white / near-black, Apple blue #0071E3 accent, orange only for "needs review"; Inter
+   LAYOUT: modest title, sample tabs, bill | report stage, short how-it-works band, footer */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0b0c);--soft:light-dark(#f5f5f7,#161618);--ink:light-dark(#1d1d1f,#f5f5f7);
+--mute:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#e5e5ea,#2c2c2e);--blue:#0071E3;--blue2:light-dark(#e8f1fc,#0f2a47);
+--paper:light-dark(#ffffff,#1c1c1e);--warn:#c25e00;--warnbg:light-dark(#fff3e5,#3a2510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px}
+header.top b{font-weight:600}
+header.top a{color:var(--mute);text-decoration:none}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:700}
+.lede{font-size:17px;color:var(--mute);max-width:620px;margin:0 0 28px}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+.tab{border:0;background:none;color:var(--ink);font:500 14px Inter,system-ui,sans-serif;padding:10px 14px;border-radius:9px;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--paper);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.run{border:0;background:var(--blue);color:#fff;font:600 16px Inter,system-ui,sans-serif;padding:12px 22px;border-radius:980px;cursor:pointer;min-height:44px}
+.run:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;background:var(--soft);border-radius:22px;padding:clamp(12px,2.4vw,28px)}
+.stage.solo{grid-template-columns:minmax(0,1fr)}
+.stage.solo>div:first-child{width:100%;max-width:560px;margin:0 auto}
+.stage.solo #rpane{display:none}
+#rpane{animation:slide .45s ease-out}
+@keyframes slide{from{opacity:0;transform:translateX(16px)}}
+.pane-l{font-size:13px;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between}
+/* bill */
+.bill{background:var(--paper);border-radius:6px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);font-size:13px;line-height:1.45;transition:filter .3s}
+.bill.blurry{filter:blur(.55px) contrast(.9);transform:rotate(-.6deg)}
+.bh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:12px}
+.logo{font-weight:700;font-size:17px;letter-spacing:-.01em}
+.stamp{font-size:11px;color:var(--mute);border:1px dashed var(--line);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.k{display:block;font-size:11px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.f{border-radius:5px;padding:4px 6px;margin:-4px -6px;transition:background .3s,box-shadow .3s}
+.f.scan{box-shadow:0 0 0 2px var(--blue);animation:pulse .7s ease-in-out infinite alternate}
+.f.got{background:var(--blue2)}
+.f.src{box-shadow:0 0 0 3px var(--blue);background:var(--blue2)}
+@keyframes pulse{to{box-shadow:0 0 0 5px rgba(0,113,227,.25)}}
+.bill table{width:100%;border-collapse:collapse;margin:10px 0}
+.bill td{padding:5px 0;border-bottom:1px solid var(--line)}
+.bill td:last-child{text-align:right;white-space:nowrap}
+.smudge{position:relative}
+.smudge::after{content:"";position:absolute;left:28%;top:2px;width:16px;height:14px;border-radius:50%;background:rgba(120,120,120,.45);filter:blur(2px)}
+.due{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px}
+/* report */
+.report{background:var(--paper);border-radius:14px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sec{font-size:12px;color:var(--mute);margin:14px 0 6px;display:flex;align-items:center;gap:8px}
+.sec:first-child{margin-top:0}
+.who{font-size:11px;padding:1px 7px;border-radius:980px;background:var(--blue2);color:var(--blue);font-weight:600}
+.who.code{background:var(--soft);color:var(--ink)}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:9px 8px;margin:0 -8px;border-radius:8px;border:0;background:none;width:calc(100% + 16px);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.row:hover{background:var(--soft)}
+.row .l{font-size:13px;color:var(--mute)}
+.row .v{font-size:14px;font-weight:500}
+.row .v small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.row .v.empty{color:var(--line)}
+.row.new .v{animation:in .4s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.flag{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:2px 8px}
+.total{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.total .n{font-size:clamp(30px,4vw,42px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.total .u{font-size:14px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:12px 0 0;min-height:1.5em}
+/* how */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.how h3{font-size:17px;margin:0 0 6px}
+.how p{margin:0;color:var(--mute);font-size:15px}
+.how .tag{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:6px;display:block}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px}
+.drop{display:grid;place-items:center;gap:4px;border:1.5px dashed var(--line);border-radius:18px;padding:36px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.drop:hover,.drop.over{border-color:var(--blue);background:var(--blue2)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.drop-t{font-weight:600;color:var(--blue);font-size:17px}
+.drop-s{font-size:14px;color:var(--mute)}
+.fine{font-size:13px;color:var(--mute);margin:12px 0 0;max-width:760px}
+.fine a{color:var(--blue)}
+.status{font-size:15px;margin:16px 0;min-height:1.5em}
+.status.err{color:var(--warn)}
+.live-stage{margin-top:8px}
+.viewer{display:grid;gap:12px}
+.pg{position:relative;background:var(--paper);border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06)}
+.pg canvas,.pg img{display:block;width:100%;height:auto}
+.hl{position:absolute;border-radius:3px;background:rgba(0,113,227,.14);box-shadow:0 0 0 1.5px rgba(0,113,227,.55);pointer-events:none;transition:box-shadow .2s,background .2s}
+.hl.on{background:rgba(0,113,227,.28);box-shadow:0 0 0 3px var(--blue)}
+.hl.bad{background:rgba(194,94,0,.14);box-shadow:0 0 0 1.5px var(--warn)}
+.chk{font-size:13px;margin:4px 0;display:flex;gap:8px}
+.chk b{font-weight:600;white-space:nowrap}
+.meta{font-size:12px;color:var(--mute);margin-top:12px}
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+footer a{color:var(--blue)}
+@media(max-width:800px){.stage{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.controls{flex-direction:column;align-items:stretch}.run{width:100%}.row{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><b>Bill → Carbon</b><a href="https://jorgecoded.dev">jorgecoded.dev</a></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <h1>Utility bill in. Carbon report out.</h1>
+  <p class="lede">See how a utility bill becomes an emissions report, with every number traced back to the bill. Then <a href="#live" style="color:var(--blue)">try it on your own bill</a>.</p>
+  <div class="controls">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <button class="run" id="run">See how it works</button>
+  </div>
+  <div class="stage solo" id="stage">
+    <div><p class="pane-l"><span>The bill</span><span id="bstat"></span></p><div id="bill"></div></div>
+    <div id="rpane"><p class="pane-l"><span>The report</span><span id="rstat">Not started</span></p><div class="report" id="report"></div>
+      <p class="hint" id="hint">Press “See how it works” to run it on this sample.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="live"><div class="wrap">
+  <h2>Try it on a real bill</h2>
+  <p class="lede">The samples above walk through the steps. Upload a bill to run the real pipeline live: AI reads it, code checks every quote and does the math.</p>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="application/pdf,image/png,image/jpeg">
+    <span class="drop-t">Choose a utility bill</span>
+    <span class="drop-s">PDF, PNG or JPG, up to 5 MB. Electric (kWh) or gas (therms).</span>
+  </label>
+  <p class="fine">Your file is processed in memory and never stored. It is sent to an AI model to be read, so black out anything you'd rather not share. No bill handy? Download a sample:
+    <a href="/samples/office-california.pdf">office</a>, <a href="/samples/warehouse-el-paso.pdf">warehouse</a>, <a href="/samples/gas-el-paso.pdf">gas</a>, <a href="/samples/print-shop-austin.pdf">print shop</a>.</p>
+  <p class="status" id="lstatus" role="status"></p>
+  <div class="stage live-stage" id="lstage" hidden>
+    <div><p class="pane-l"><span>Your bill</span><span id="lbstat"></span></p><div id="viewer" class="viewer"></div></div>
+    <div><p class="pane-l"><span>The report</span><span id="lrstat"></span></p><div class="report" id="lreport"></div>
+      <p class="hint" id="lhint">Click any row to see where it came from.</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap how">
+  <div><span class="tag">AI</span><h3>Reads the bill</h3><p>A language model pulls out the utility, service address, billing period and usage, and records where on the bill each value was found.</p></div>
+  <div><span class="tag">Code</span><h3>Does the math</h3><p>The AI never calculates emissions. Plain code looks up the official EPA emission factor for the local grid and multiplies.</p></div>
+  <div><span class="tag">Checks</span><h3>Shows its work</h3><p>Every number links back to its source. Low-confidence reads, like a smudged scan, are flagged for a person to confirm.</p></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+  <p style="margin:0 0 6px">Sample bills are fictional utilities and customers, made for this demo. Emission factors are real: EPA <a href="https://www.epa.gov/egrid/summary-data">eGRID2023</a> subregion total output CO₂e rates (rev. 2) for electricity, and the EPA GHG Emission Factors Hub for natural gas.</p>
+  <p style="margin:0">Built by Jorge Rivero · <a href="https://jorgecoded.dev">jorgecoded.dev</a></p>
+</div></footer>
+
+<script>
+{
+const S=[
+ {tab:"Office · California",utility:"Bay Coast Power",kind:"Electric",customer:"Harbor Street Design Studio",addr:"214 Harbor St, Oakland, CA 94607",city:"Oakland, CA",period:"Sep 1 – Sep 30, 2026",meter:"E-55120",prev:"48,215",curr:"53,035",usage:4820,unit:"kWh",price:"$0.30",amount:"$1,446.00",region:"CAMX",regionName:"WECC California",factor:430.0,conf:.98},
+ {tab:"Warehouse · El Paso",utility:"Rio Grande Electric Cooperative",kind:"Electric",customer:"Mesa Vista Logistics",addr:"9800 Gateway Blvd E, El Paso, TX 79927",city:"El Paso, TX",period:"Aug 15 – Sep 14, 2026",meter:"E-30871",prev:"402,118",curr:"420,758",usage:18640,unit:"kWh",price:"$0.12",amount:"$2,236.80",region:"AZNM",regionName:"WECC Southwest",factor:706.2,conf:.97},
+ {tab:"Natural gas · El Paso",utility:"Franklin Mountain Gas",kind:"Gas",customer:"Sunland Tortilla Bakery",addr:"5120 Doniphan Dr, El Paso, TX 79932",city:"El Paso, TX",period:"Sep 3 – Oct 2, 2026",meter:"G-11904",prev:"7,731",curr:"9,015",usage:1284,unit:"therms",price:"$0.80",amount:"$1,027.20",gasFactor:5.31,conf:.96},
+ {tab:"Blurry scan · Texas",utility:"Hill Country Light & Power",kind:"Electric",customer:"Riverside Print Shop",addr:"1700 E Oltorf St, Austin, TX 78741",city:"Austin, TX",period:"Sep 5 – Oct 4, 2026",meter:"E-77302",prev:"115,402",curr:"124,717",usage:9315,unit:"kWh",price:"$0.11",amount:"$1,024.65",region:"ERCT",regionName:"ERCOT All",factor:736.6,conf:.62,blur:true}
+];
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?ms/4:ms));
+let cur=0,run=0,done=false;
+
+function kg(s){return s.gasFactor?s.usage*s.gasFactor:(s.usage/1000)*s.factor/2.20462}
+
+function tabs(){
+ $("tabs").innerHTML=S.map((s,i)=>`<button class="tab" role="tab" aria-selected="${i===cur}" data-i="${i}">${s.tab}</button>`).join("");
+}
+function bill(s){
+ const blurUse=s.blur?' smudge':'';
+ return `<div class="bill${s.blur?' blurry':''}">
+ <div class="bh"><div class="logo f" data-f="utility">${s.utility}</div><div class="stamp">Sample · fictional</div></div>
+ <div class="g2"><div><span class="k">Account number</span>0000-0000-SAMPLE</div><div><span class="k">Statement date</span>Oct 6, 2026</div></div>
+ <div class="f" data-f="addr" style="margin-bottom:12px"><span class="k">${s.kind} service for</span>${s.customer}<br>${s.addr}</div>
+ <div class="f" data-f="period"><span class="k">Billing period</span>${s.period}</div>
+ <table>
+  <tr><td>Meter ${s.meter} · previous read</td><td>${s.prev}</td></tr>
+  <tr><td>Current read</td><td>${s.curr}</td></tr>
+  <tr><td><span class="f${blurUse}" data-f="usage">Total usage&nbsp; <b>${fmt(s.usage)} ${s.unit}</b></span></td><td></td></tr>
+  <tr><td>${s.kind==="Gas"?"Gas supply":"Energy charge"} ${fmt(s.usage)} × ${s.price}</td><td>${s.amount}</td></tr>
+  <tr><td>Taxes and fees</td><td>Included</td></tr>
+ </table>
+ <div class="due"><span>Amount due</span><span>${s.amount}</span></div>
+ </div>`;
+}
+const ROWS=[
+ {f:"utility",sec:"ai",l:"Utility"},
+ {f:"addr",sec:"ai",l:"Service location"},
+ {f:"period",sec:"ai",l:"Billing period"},
+ {f:"usage",sec:"ai",l:"Usage"},
+ {f:"region",sec:"code",l:"Grid",deps:["addr"]},
+ {f:"factor",sec:"code",l:"Emission factor",deps:["addr"]},
+ {f:"emis",sec:"code",l:"Calculation",deps:["usage"]}
+];
+function val(r,s){
+ const k=kg(s);
+ switch(r.f){
+  case"utility":return s.utility;
+  case"addr":return `${s.city}<small>${s.addr}</small>`;
+  case"period":return s.period;
+  case"usage":return `${fmt(s.usage)} ${s.unit}<small>Read with ${Math.round(s.conf*100)}% confidence</small>`+(s.conf<.8?`<span class="flag">Needs review — a person confirms before sending</span>`:"");
+  case"region":return s.gasFactor?`Not applicable<small>Pipeline natural gas, burned on site (Scope 1)</small>`:`${s.region} · ${s.regionName}<small>EPA eGRID subregion for this address (Scope 2)</small>`;
+  case"factor":return s.gasFactor?`${s.gasFactor} kg CO₂e per therm<small>EPA GHG Emission Factors Hub, natural gas</small>`:`${fmt(s.factor,1)} lb CO₂e per MWh<small>EPA eGRID2023, ${s.region} total output rate</small>`;
+  case"emis":return s.gasFactor?`${fmt(s.usage)} therms × ${s.gasFactor} = ${fmt(k)} kg`:`${fmt(s.usage/1000,2)} MWh × ${fmt(s.factor,1)} lb ÷ 2.20462 = ${fmt(k)} kg`;
+ }
+}
+function report(n){
+ const s=S[cur];let h="",last="";
+ ROWS.forEach((r,i)=>{
+  if(r.sec!==last){h+=`<div class="sec">${r.sec==="ai"?'Read from the bill <span class="who">AI</span>':'Calculated <span class="who code">Code</span>'}</div>`;last=r.sec}
+  const shown=i<n;
+  h+=`<button class="row${shown&&i===n-1?' new':''}" data-f="${r.f}" ${shown?'':'disabled'}><span class="l">${r.l}</span><span class="v${shown?'':' empty'}">${shown?val(r,s):'—'}</span></button>`;
+ });
+ const fin=n>ROWS.length;
+ h+=`<div class="total"><span class="u">${s.kind==="Gas"?"Scope 1":"Scope 2 (location-based)"} emissions, this bill</span><span><span class="n" id="tot">${fin?fmt(kg(s)/1000,2):"—"}</span> <span class="u">t CO₂e</span></span></div>`;
+ $("report").innerHTML=h;
+}
+function reset(){
+ run++;done=false;
+ $("bill").innerHTML=bill(S[cur]);report(0);tabs();
+ $("rstat").textContent="Not started";$("bstat").textContent="";
+ $("stage").classList.add("solo");
+ $("bstat").textContent="Press “See how it works” to turn it into a report";
+ $("run").disabled=false;$("run").textContent="See how it works";
+}
+function bf(f){return $("bill").querySelector(`[data-f="${f}"]`)}
+async function go(){
+ const me=++run;$("run").disabled=true;report(0);
+ if($("stage").classList.contains("solo")){$("stage").classList.remove("solo");if(matchMedia("(max-width:800px)").matches)$("rpane").scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"});await sleep(450);if(me!==run)return}
+ $("bill").querySelectorAll(".f").forEach(e=>e.classList.remove("got","scan","src"));
+ $("rstat").textContent="Reading…";$("bstat").textContent="AI is reading";
+ $("hint").textContent="Highlighted values are what the AI is reading right now.";
+ for(let i=0;i<ROWS.length;i++){
+  const r=ROWS[i];
+  if(r.sec==="ai"){const e=bf(r.f);e.classList.add("scan");await sleep(800);if(me!==run)return;e.classList.replace("scan","got")}
+  else{if(i===4){$("rstat").textContent="Calculating…";$("bstat").textContent="Done reading"}await sleep(550);if(me!==run)return}
+  report(i+1);
+ }
+ const s=S[cur],t=kg(s)/1000;report(ROWS.length+1);
+ const el=$("tot"),t0=performance.now(),D=reduce?1:700;
+ (function tick(now){const p=Math.min(1,(now-t0)/D);el.textContent=fmt(t*p,2);if(p<1&&me===run)requestAnimationFrame(tick)})(t0);
+ $("rstat").textContent="Done";done=true;
+ $("hint").textContent=s.conf<.8?"The usage line was smudged, so it’s flagged for a person to confirm. Click any row to see its source.":"Click any row in the report to see where it came from on the bill.";
+ $("run").disabled=false;$("run").textContent="Run again";
+}
+$("run").addEventListener("click",go);
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;cur=+b.dataset.i;reset()});
+$("tabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;cur=(cur+(e.key==="ArrowRight"?1:S.length-1))%S.length;reset();$("tabs").querySelector(`[data-i="${cur}"]`).focus()});
+$("report").addEventListener("click",e=>{
+ const b=e.target.closest(".row");if(!b||b.disabled)return;
+ const r=ROWS.find(x=>x.f===b.dataset.f);const fs=r.deps||[r.f];
+ $("bill").querySelectorAll(".src").forEach(x=>x.classList.remove("src"));
+ fs.forEach(f=>{const e2=bf(f);if(e2){e2.classList.add("src");e2.scrollIntoView({block:"nearest",behavior:reduce?"auto":"smooth"})}});
+ $("hint").textContent=r.sec==="ai"?`“${r.l}” was read from the highlighted spot on the bill.`:`“${r.l}” is calculated by code from the highlighted bill value${fs.length>1?"s":""} and the EPA factor.`;
+});
+reset();
+}
+</script>
+<script type="module">
+// Live pipeline: upload -> /api/extract -> render the bill with highlight boxes + the verified report.
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const drop=$("drop"),input=$("file");
+["dragover","dragenter"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(e=>drop.addEventListener(e,()=>drop.classList.remove("over")));
+drop.addEventListener("drop",ev=>{ev.preventDefault();const f=ev.dataTransfer.files[0];if(f)run(f)});
+input.addEventListener("change",()=>{if(input.files[0])run(input.files[0]);input.value=""});
+
+let pdfjs;
+async function loadPdfjs(){
+  if(pdfjs)return pdfjs;
+  pdfjs=await import("/vendor/pdfjs/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="/vendor/pdfjs/pdf.worker.min.mjs";
+  return pdfjs;
+}
+function status(t,err){const s=$("lstatus");s.textContent=t;s.classList.toggle("err",!!err)}
+
+async function run(file){
+  if(file.size>5*1024*1024)return status("Files up to 5 MB only.",true);
+  $("lstage").hidden=true;
+  status("Reading your bill… this usually takes 5–15 seconds.");
+  const fd=new FormData();fd.append("bill",file);
+  let data;
+  try{
+    const res=await fetch("/api/extract",{method:"POST",body:fd});
+    data=await res.json();
+    if(!res.ok)throw new Error(data.error||"Something went wrong.");
+  }catch(e){return status(e.message,true)}
+  status("");
+  $("lstage").hidden=false;
+  renderReport(data);
+  try{await renderFile(file,data)}catch(e){$("viewer").innerHTML=`<p class="fine">Couldn't preview this file in your browser, but the report is still valid.</p>`}
+  $("lstage").scrollIntoView({block:"start",behavior:"smooth"});
+}
+
+// Draw each page, then place a box over every line a field was read from.
+// Boxes are stored in page units and positioned in %, so they scale with the page.
+async function renderFile(file,data){
+  const v=$("viewer");v.innerHTML="";
+  const pages=[];
+  if(file.type==="application/pdf"){
+    const lib=await loadPdfjs();
+    const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+    for(let p=1;p<=doc.numPages;p++){
+      const page=await doc.getPage(p),vp=page.getViewport({scale:2});
+      const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+      await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+      const wrap=document.createElement("div");wrap.className="pg";wrap.append(c);v.append(wrap);
+      pages.push({el:wrap,w:vp.width/2,h:vp.height/2});
+    }
+  }else{
+    const img=new Image();img.src=URL.createObjectURL(file);await img.decode();
+    const wrap=document.createElement("div");wrap.className="pg";wrap.append(img);v.append(wrap);
+    pages.push({el:wrap,w:img.naturalWidth,h:img.naturalHeight});
+  }
+  const seen=new Set();
+  for(const [name,f] of Object.entries(data.fields)){
+    if(!f.box)continue;
+    const key=f.page+":"+f.line;
+    const pg=pages[f.page||0];if(!pg)continue;
+    let el=pg.el.querySelector(`[data-k="${key}"]`);
+    if(!el){
+      el=document.createElement("div");el.className="hl"+(f.conf<.8?" bad":"");el.dataset.k=key;
+      const pad=2;
+      Object.assign(el.style,{left:(f.box.x-pad)/pg.w*100+"%",top:(f.box.y-pad)/pg.h*100+"%",width:(f.box.w+pad*2)/pg.w*100+"%",height:(f.box.h+pad*2)/pg.h*100+"%"});
+      pg.el.append(el);
+    }
+    el.dataset.f=((el.dataset.f||"")+" "+name).trim();
+  }
+}
+
+const AI_ROWS=[["utility","Utility"],["service_address","Service location"],["period","Billing period"],["usage","Usage"]];
+function cell(f,show){
+  if(!f||f.status==="missing")return `<span class="v empty">Not found</span>`;
+  if(f.status!=="ok")return `<span class="v">${esc(show)}<span class="flag">Rejected: ${esc(f.reason)}</span></span>`;
+  return `<span class="v">${esc(show)}<small>“${esc(f.quote)}”${f.conf<1?` · ${Math.round(f.conf*100)}% OCR confidence`:""}</small></span>`;
+}
+function renderReport(d){
+  const F=d.fields,e=d.emissions;
+  const period={...F.period_start,status:F.period_start.status==="ok"&&F.period_end.status==="ok"?"ok":F.period_start.status!=="ok"?F.period_start.status:F.period_end.status,reason:F.period_start.reason||F.period_end.reason,quote:[F.period_start.quote,F.period_end.quote].filter(Boolean).join(" … "),conf:Math.min(F.period_start.conf??1,F.period_end.conf??1)};
+  const shown={utility:F.utility.value,service_address:F.service_address.value,period:`${F.period_start.value||"?"} to ${F.period_end.value||"?"}`,usage:F.usage.value!=null?`${fmt(F.usage.value)} ${F.usage.unit||""}`:""};
+  const src={utility:F.utility,service_address:F.service_address,period,usage:F.usage};
+  let h=`<div class="sec">Read from the bill <span class="who">AI</span></div>`;
+  for(const [k,l] of AI_ROWS)h+=`<button class="row" data-f="${k==="period"?"period_start period_end":k}"><span class="l">${l}</span>${cell(src[k],shown[k])}</button>`;
+  h+=`<div class="sec">Checked and calculated <span class="who code">Code</span></div>`;
+  for(const c of d.checks)h+=`<div class="chk"><b>${c.pass?"✓":"✗"} ${esc(c.name)}</b><span>${esc(c.detail)}</span></div>`;
+  if(e.ok){
+    if(e.region)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${esc(e.region.code)} · ${esc(e.region.name)}<small>${e.region.exact?"EPA eGRID subregion for this address":esc(e.region.note||"Approximate region")}</small></span></button>`;
+    h+=`<button class="row" data-f="usage"><span class="l">Emission factor</span><span class="v">${fmt(e.factor.value,e.factor.value<10?2:1)} ${esc(e.factor.unit)}<small>${esc(e.factor.source)}</small></span></button>`;
+    h+=`<button class="row" data-f="usage"><span class="l">Calculation</span><span class="v">${esc(e.formula)}</span></button>`;
+  }else h+=`<div class="chk"><b>No total</b><span>${esc(e.reason)}</span></div>`;
+  for(const f of d.flags)h+=`<div><span class="flag">Needs review: ${esc(f)}</span></div>`;
+  h+=`<div class="total"><span class="u">${e.ok?esc(e.scope)+" emissions, this bill":"Emissions"}</span><span><span class="n">${e.ok?fmt(e.kg/1000,2):"—"}</span> <span class="u">t CO₂e</span></span></div>`;
+  const r=d.run||{};
+  h+=`<p class="meta">Read by ${esc(r.model)} in ${fmt((r.totalMs||0)/1000,1)}s · ${fmt(r.inputTokens||0)} input / ${fmt(r.outputTokens||0)} output tokens · ${d.layer.kind==="pdf"?"PDF text layer":"OCR"}, ${d.layer.lineCount} lines</p>`;
+  $("lreport").innerHTML=h;
+  $("lrstat").textContent=d.flags.length?`${d.flags.length} to review`:"All checks passed";
+  $("lbstat").textContent="Boxes mark every line the AI quoted";
+}
+$("lreport").addEventListener("click",ev=>{
+  const b=ev.target.closest(".row");if(!b)return;
+  const want=b.dataset.f.split(" ");
+  let first;
+  document.querySelectorAll("#viewer .hl").forEach(el=>{const on=want.some(w=>(el.dataset.f||"").split(" ").includes(w));el.classList.toggle("on",on);if(on&&!first)first=el});
+  if(first)first.scrollIntoView({block:"center",behavior:"smooth"});
+  $("lhint").textContent=first?"Highlighted: the line on your bill this came from.":"No source line for this one.";
+});
+</script>
+</body>
+</html>
