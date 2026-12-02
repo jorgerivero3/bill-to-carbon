@@ -7,7 +7,9 @@
     "start": "node server.js",
     "test": "node --test test/*.test.js",
     "samples": "node scripts/make-sample-pdfs.js",
-    "build": "node scripts/copy-vendor.js"
+    "build": "node scripts/copy-vendor.js",
+    "data": "node scripts/build-epa-data.mjs",
+    "data:check": "node scripts/build-epa-data.mjs --check"
   },
   "repository": {
     "type": "git",
