@@ -132,12 +132,14 @@ test("incorrect service ZIP from the AI: the ZIP printed in the quote decides th
   assert.ok(has(r, /AI reported NM 79938/));
 });
 
-test("address words that aren't on the bill are rejected", () => {
+test("address metadata that doesn't match the bill is noted, but can't block or downgrade", () => {
   const f = warehouse();
   f.service_address.value = "9800 Gateway Blvd E, Austin, TX 79927";
   const r = run(f, wh);
   assert.equal(r.fields.service_address.status, "mismatch");
-  assert.equal(r.state, "unable");
+  assert.equal(r.state, "verified");
+  assert.ok(r.issues.filter((i) => i.field === "service_address").every((i) => i.level === "info"));
+  assert.ok(r.notes.some((n) => /Parts of the address/.test(n)));
 });
 
 test("invalid billing dates are rejected", () => {
@@ -176,13 +178,30 @@ test("missing optional fields: checks are not applicable, not passed", () => {
 });
 
 test("missing required fields: unable to calculate", () => {
-  for (const k of ["usage", "period_start", "service_address"]) {
+  for (const k of ["usage", "period_start", "period_end"]) {
     const f = warehouse();
     f[k] = { value: null, quote: null, line: null };
     const r = run(f, wh);
     assert.equal(r.state, "unable", k);
     assert.equal(r.extraction.status, "partial", k);
   }
+});
+
+test("electricity: a missing street address doesn't matter when the bill's service-labeled ZIP is there", () => {
+  const f = warehouse();
+  f.service_address = { value: null, quote: null, line: null };
+  const r = run(f, wh);
+  assert.equal(r.state, "verified", JSON.stringify(r.issues));
+  assert.equal(r.derived.zip.value, "79927");
+  assert.match(r.derived.zip.basis, /service-address label/);
+  assert.equal(r.emissions.region.code, "AZNM");
+  assert.ok(r.notes.some((n) => /full service address wasn't read/.test(n)));
+});
+
+test("electricity: a quote of just the city/state/ZIP line is enough", () => {
+  const f = warehouse();
+  f.service_address = { value: "El Paso, TX 79927", quote: "El Paso, TX 79927", line: W("Gateway"), state: "TX", zip: "79927" };
+  assert.equal(run(f, wh).state, "verified");
 });
 
 test("an AI with no output at all: unable, extraction failed", () => {
@@ -224,19 +243,33 @@ test("realistic El Paso: correct read is Verified at 2,486 kWh on AZNM ≈ 0.80 
   assert.deepEqual(r.evidence.service_address.map((e) => e.line).sort((a, b) => a - b), [R("4410 N Mesa St"), R("El Paso, TX 79902")]);
 });
 
-test("realistic: remittance address mistaken for the service address", () => {
-  const f = realistic();
-  f.service_address = { value: "PO Box 98105, Phoenix, AZ 85038-0105", quote: "PO Box 98105, Phoenix, AZ 85038-0105", line: R("PO Box 98105"), state: "AZ", zip: "85038" };
-  let r = run(f, re);
-  assert.equal(r.fields.service_address.status, "invalid");
-  assert.equal(r.state, "unable");
+test("realistic: a remit-to ZIP is never used as the service ZIP", () => {
+  // The AI points at the remit-to address. The bill's service-labeled ZIP is used instead, and the
+  // AI's mistake sends the report to review.
+  for (const quote of ["PO Box 98105, Phoenix, AZ 85038-0105", "Phoenix, AZ 85038-0105"]) {
+    const f = realistic();
+    f.service_address = { value: quote, quote, line: R("PO Box 98105"), state: "AZ", zip: "85038" };
+    const r = run(f, re);
+    assert.equal(r.derived.zip.value, "79902", quote);
+    assert.equal(r.emissions.region.code, "AZNM", quote);
+    assert.equal(r.state, "needs_review", quote);
+    assert.ok(has(r, /mailing or remit-to address \(ZIP 85038\)/, "review"), quote);
+    assert.equal(r.issues.filter((i) => i.level === "review").length, 1, quote); // one mistake, one item
+  }
+});
 
-  // Same mistake without the PO Box in the quote: the line and its "Remit to" label still give it away.
-  f.service_address = { value: "Phoenix, AZ 85038", quote: "Phoenix, AZ 85038-0105", line: R("PO Box 98105"), state: "AZ", zip: "85038" };
-  r = run(f, re);
-  assert.equal(r.fields.service_address.status, "invalid");
-  assert.match(r.fields.service_address.reason, /remittance or mailing/);
+test("a bill whose only ZIPs are mailing/remit-to addresses: unable for electricity", () => {
+  const layer = ocrLayer(["Desert Sun Electric", "Remit to: PO Box 1, Phoenix, AZ 85001", "Billing period: Sep 1, 2026 – Sep 30, 2026", "Total usage: 1,000 kWh"]);
+  const r = run({
+    fuel: "electricity",
+    service_address: { value: "Phoenix, AZ 85001", quote: "Phoenix, AZ 85001", line: 2, state: "AZ", zip: "85001" },
+    period_start: { value: "2026-09-01", quote: "Sep 1, 2026", line: 3 },
+    period_end: { value: "2026-09-30", quote: "Sep 30, 2026", line: 3 },
+    usage: { value: 1000, unit: "kWh", quote: "Total usage: 1,000 kWh", line: 4 },
+  }, layer);
   assert.equal(r.state, "unable");
+  assert.equal(r.derived.zip.value, null);
+  assert.ok(has(r, /only ZIP codes on the bill are on mailing or remit-to/, "blocker"));
 });
 
 test("realistic: historical usage mistaken for current usage", () => {
@@ -293,6 +326,50 @@ test("gas: therms are Verified as Scope 1 with the GHG Hub factor", () => {
   assert.equal(r.state, "verified", JSON.stringify(r.issues));
   assert.equal(r.emissions.scope, "Scope 1");
   near(r.emissions.kg, 6819.9018);
+});
+
+test("gas: address and geography are informational only", () => {
+  const gasFields = () => ({
+    fuel: "natural_gas",
+    utility: { value: "Franklin Mountain Gas", quote: "Franklin Mountain Gas", line: G("Franklin Mountain Gas") },
+    service_address: { value: "5120 Doniphan Dr, El Paso, TX 79932", quote: "5120 Doniphan Dr, El Paso, TX 79932", line: G("Doniphan"), state: "TX", zip: "79932" },
+    period_start: { value: "2026-09-03", quote: "Sep 3, 2026", line: G("Billing period") },
+    period_end: { value: "2026-10-02", quote: "Oct 2, 2026", line: G("Billing period") },
+    usage: { value: 1284, unit: "therms", quote: "Total usage: 1,284 therms", line: G("Total usage") },
+  });
+  const variants = {
+    missing: { value: null, quote: null, line: null },
+    hallucinated: { value: "1 Fake Rd, El Paso, TX 79932", quote: "1 Fake Rd, El Paso, TX 79932", line: G("Doniphan") },
+    "wrong words": { value: "5120 Doniphan Dr, Austin, TX 79932", quote: "5120 Doniphan Dr, El Paso, TX 79932", line: G("Doniphan") },
+    "AI ZIP disagrees": { value: "5120 Doniphan Dr, El Paso, TX 79932", quote: "5120 Doniphan Dr, El Paso, TX 79932", line: G("Doniphan"), state: "NM", zip: "88001" },
+    "remit-to": { value: "PO Box 1000, Sample City", quote: "PO Box 1000, Sample City, ST 00000", line: G("Remit to") },
+  };
+  for (const [name, sa] of Object.entries(variants)) {
+    const f = gasFields();
+    f.service_address = sa;
+    const r = run(f, gas);
+    assert.equal(r.state, "verified", `${name}: ${JSON.stringify(r.issues)}`);
+    near(r.emissions.kg, 6819.9018);
+    assert.ok(r.issues.every((i) => i.level === "info"), name);
+  }
+  // Geography is still reported when available.
+  const r = run(gasFields(), gas);
+  assert.equal(r.derived.zip.value, "79932");
+  assert.equal(r.derived.zip.role, "info");
+  // A gas bill with no ZIP at all, or a ZIP/state mismatch, is still verified.
+  const layer = ocrLayer(["Mesa Gas", "Service address", "Las Cruces, NM 79902", "Billing period: Sep 1, 2026 – Sep 30, 2026", "Total usage: 50 therms"], { 3: 0.3 });
+  const g = run({
+    fuel: "natural_gas",
+    service_address: { value: "Las Cruces, NM 79902", quote: "Las Cruces, NM 79902", line: 3 },
+    period_start: { value: "2026-09-01", quote: "Sep 1, 2026", line: 4 },
+    period_end: { value: "2026-09-30", quote: "Sep 30, 2026", line: 4 },
+    usage: { value: 50, unit: "therms", quote: "Total usage: 50 therms", line: 5 },
+  }, layer);
+  assert.equal(g.state, "verified", JSON.stringify(g.issues));
+  const zs = g.checks.find((c) => c.name === "ZIP matches state");
+  assert.equal(zs.status, "fail");
+  assert.equal(zs.informational, true);
+  assert.ok(g.notes.some((n) => /places 79902 in TX/.test(n)));
 });
 
 // ---------------------------------------------------------------- synthetic OCR bills
@@ -381,12 +458,74 @@ test("ZIP that EPA places in another state: needs review", () => {
   assert.equal(r.state, "needs_review");
 });
 
-test("address with no service label nearby: needs review", () => {
+test("no service-address label: fine when the quoted ZIP is the bill's only non-mailing ZIP", () => {
   const lines = synthLines();
   lines[1] = "Customer";
   const r = run(synthFields(), ocrLayer(lines));
+  assert.equal(r.state, "verified", JSON.stringify(r.issues));
+  assert.match(r.derived.zip.basis, /no service-address label/);
+});
+
+test("no label and a second non-mailing ZIP on the bill: genuine ambiguity, needs review", () => {
+  const lines = synthLines();
+  lines[1] = "Customer";
+  lines[0] = "Desert Sun Electric  100 Utility Way, El Paso, TX 79901";
+  const r = run(synthFields(), ocrLayer(lines));
   assert.equal(r.state, "needs_review");
-  assert.ok(has(r, /No “service address” label/));
+  assert.equal(r.derived.zip.value, "79902");
+  assert.ok(has(r, /also shows ZIP 79901/, "review"));
+});
+
+test("alternative evidence: a labeled service ZIP is enough even if the AI read no address", () => {
+  const lines = synthLines();
+  lines[1] = "Customer";
+  lines[2] = "Account 12345";
+  lines[3] = "Service location ZIP: 79902";
+  const f = synthFields();
+  f.service_address = { value: null, quote: null, line: null };
+  const r = run(f, ocrLayer(lines));
+  assert.equal(r.state, "verified", JSON.stringify(r.issues));
+  assert.equal(r.derived.zip.value, "79902");
+  assert.equal(r.derived.state.value, "TX");
+  assert.equal(r.derived.state.from, "EPA ZIP data");
+  assert.equal(r.checks.find((c) => c.name === "ZIP matches state").status, "not_applicable");
+});
+
+test("an unlabeled ZIP nobody quoted is used only with review", () => {
+  const lines = synthLines();
+  lines[1] = "Customer";
+  const f = synthFields();
+  f.service_address = { value: null, quote: null, line: null };
+  const r = run(f, ocrLayer(lines));
+  assert.equal(r.derived.zip.value, "79902");
+  assert.equal(r.state, "needs_review");
+});
+
+test("two service-labeled ZIPs: review if the AI picked one, unable if it didn't", () => {
+  const lines = [...synthLines(), "Service address  2 Elm St, Austin, TX 78741"];
+  let r = run(synthFields(), ocrLayer(lines));
+  assert.equal(r.state, "needs_review");
+  assert.ok(has(r, /more than one service ZIP \(79902, 78741\)/, "review"));
+  const f = synthFields();
+  f.service_address = { value: null, quote: null, line: null };
+  r = run(f, ocrLayer(lines));
+  assert.equal(r.state, "unable");
+});
+
+test("no ZIP anywhere on an electric bill: unable", () => {
+  const lines = synthLines({ addr: "El Paso, Texas" });
+  lines[9] = "Remit to: Desert Sun Electric";
+  const r = run(synthFields({ addrValue: "El Paso, Texas" }), ocrLayer(lines));
+  assert.equal(r.state, "unable");
+  assert.ok(has(r, /No ZIP code was found/, "blocker"));
+});
+
+test("low OCR confidence: matters on the ZIP line, not on street-address metadata", () => {
+  let r = run(synthFields(), ocrLayer(synthLines(), { 3: 0.4 })); // street line
+  assert.equal(r.state, "verified", JSON.stringify(r.issues));
+  r = run(synthFields(), ocrLayer(synthLines(), { 4: 0.6 })); // city/state/ZIP line
+  assert.equal(r.state, "needs_review");
+  assert.ok(has(r, /Service ZIP was read from a low-confidence area/, "review"));
 });
 
 test("negative net usage is explained, not silently accepted or rejected", () => {
@@ -438,12 +577,16 @@ test("billing period in the future or of unusual length: needs review", () => {
 });
 
 test("report-state assignment: blockers beat reviews, reviews beat verified", () => {
-  // review only
+  // info only (utility name on a blurry line): still verified
   let r = run(synthFields(), ocrLayer(synthLines(), { 1: 0.5 }));
+  assert.equal(r.state, "verified");
+  assert.ok(r.issues.length && r.issues.every((i) => i.level === "info"));
+  // review only
+  r = run(synthFields(), ocrLayer(synthLines(), { 8: 0.5 }));
   assert.equal(r.state, "needs_review");
   assert.equal(r.issues.filter((i) => i.level === "blocker").length, 0);
   // review + blocker
-  r = run({ ...synthFields(), usage: { value: 999, unit: "kWh", quote: "Total usage: 1,000 kWh", line: 8 } }, ocrLayer(synthLines(), { 1: 0.5 }));
+  r = run({ ...synthFields(), usage: { value: 999, unit: "kWh", quote: "Total usage: 1,000 kWh", line: 8 } }, ocrLayer(synthLines(), { 6: 0.5 }));
   assert.equal(r.state, "unable");
   assert.equal(r.calculation.status, "not_calculated");
   assert.equal(r.emissions.kg, undefined);

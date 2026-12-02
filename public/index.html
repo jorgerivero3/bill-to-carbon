@@ -140,6 +140,8 @@ h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margi
 .issues li{font-size:13px;border-radius:8px;padding:6px 10px;background:var(--warnbg);color:var(--warn)}
 .issues li.blocker{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .issues li b{font-weight:600}
+.issues li.info{background:none;color:var(--mute);padding:2px 10px}
+.row .v small+small{margin-top:2px}
 .total.prov .n{color:var(--warn)}
 .total.prov .tag,.total .tag{display:block;font-size:12px;font-weight:600;color:var(--warn)}
 .note{font-size:12px;color:var(--mute);margin:10px 0 0}
@@ -297,7 +299,7 @@ function val(r,s){
  const k=kg(s);
  switch(r.f){
   case"utility":return s.utility;
-  case"addr":return `${s.city}<small>${s.addr}</small>`;
+  case"addr":return s.gasFactor?`${s.city}<small>${s.addr} · not needed: the natural gas factor doesn't depend on location</small>`:`ZIP ${s.zip} · ${s.city}<small>Service ZIP, used for the grid region · ${s.addr}</small>`;
   case"period":return s.period;
   case"usage":return `${fmt(s.usage)} ${s.unit}<small>Read with ${Math.round(s.conf*100)}% confidence · unit printed on the bill</small>`+(s.conf<.8?`<span class="flag">Needs review — a person confirms before sending</span>`:"");
   case"region":return s.gasFactor?`Not applicable<small>Pipeline natural gas, burned on site (Scope 1)</small>`:`${s.region} · ${s.regionName}<small>EPA Power Profiler: ZIP ${s.zip} is in this eGRID subregion (Scope 2)</small>`;
@@ -441,6 +443,19 @@ async function renderFile(file,data){
 
 const AI_ROWS=[["utility","Utility"],["service_address","Service location"],["period","Billing period"],["usage","Usage"]];
 const STATUS_WORD={not_found:"Not on the bill",mismatch:"Doesn't match the bill",invalid:"Rejected"};
+// Service location: the ZIP (what the calculation uses) first, the street address as optional metadata.
+function locCell(d){
+  const z=d.fields.service_zip||{},a=d.fields.service_address||{},D=d.derived||{},gas=d.fuel==="natural_gas";
+  const meta=a.status==="ok"?`${esc(a.value)}${a.quote&&a.quote!==a.value?` · “${esc(a.quote)}”`:""}`:a.status==="missing"?"Street address not read":`Address as read: ${esc(a.value)} (not confirmed on the bill)`;
+  const why=gas?"Not needed: the natural gas factor doesn't depend on location":"Used for the grid region";
+  if(z.status!=="ok"){
+    const issue=d.issues.find(i=>i.field==="service_zip");
+    if(gas)return `<span class="v">${a.value?esc(a.value):"Not read"}<small>${why}</small></span>`;
+    return `<span class="v ${z.status==="missing"?"empty":""}">No service ZIP<span class="flag">${esc(issue?issue.message:"A service ZIP is needed for the grid region.")}</span></span>`;
+  }
+  const st=D.state?.value?` · ${esc(D.state.value)}${D.state.from==="EPA ZIP data"?" (from EPA ZIP data)":""}`:"";
+  return `<span class="v">ZIP ${esc(z.value)}${st}<small>“${esc(z.quote)}”, ${esc(D.zip.basis)}${z.conf<1?` · ${Math.round(z.conf*100)}% OCR confidence`:""}</small><small>${why}. ${meta}</small></span>`;
+}
 function cell(f,show,extra){
   if(!f||f.status==="missing")return `<span class="v empty">Not found</span>`;
   if(f.status!=="ok")return `<span class="v">${esc(show)}<span class="flag">${STATUS_WORD[f.status]||"Rejected"}: ${esc(f.reason)}</span></span>`;
@@ -459,26 +474,27 @@ function renderReport(d){
     usage:F.usage.value!=null?`${fmt(F.usage.value,F.usage.decimals||0)} ${D.unit?.value||""}`:"",
   };
   const extra={
-    service_address:D.zip?.value?`${D.state.value} ${D.zip.value} read from the bill`:"",
     usage:D.unit?.value?`unit ${D.unit.value} ${D.unit.source?.where||""}`:"",
   };
   const src={utility:F.utility,service_address:F.service_address,period,usage:F.usage};
   let h=`<div class="state"><span class="badge ${esc(d.state)}">${esc(d.state_label)}</span><p>${esc(d.summary)}</p></div>`;
   h+=`<div class="sec">Read from the bill <span class="who">AI</span></div>`;
-  for(const [k,l] of AI_ROWS)h+=`<button class="row" data-f="${k==="period"?"period_start period_end":k}"><span class="l">${l}</span>${cell(src[k],shown[k],extra[k])}</button>`;
+  for(const [k,l] of AI_ROWS)h+=k==="service_address"
+    ?`<button class="row" data-f="service_zip service_address"><span class="l">${l}</span>${locCell(d)}</button>`
+    :`<button class="row" data-f="${k==="period"?"period_start period_end":k}"><span class="l">${l}</span>${cell(src[k],shown[k],extra[k])}</button>`;
   h+=`<div class="sec">Checked and calculated <span class="who code">Code</span></div>`;
   const mark={pass:"✓",fail:"✗",not_applicable:"–"};
-  for(const c of d.checks)h+=`<div class="chk ${c.status==="not_applicable"?"na":c.status}"><b>${mark[c.status]||"•"} ${esc(c.name)}${c.status==="not_applicable"?" (not applicable)":""}</b><span>${esc(c.detail)}</span></div>`;
+  for(const c of d.checks)h+=`<div class="chk ${c.status==="not_applicable"||c.informational?"na":c.status}"><b>${mark[c.status]||"•"} ${esc(c.name)}${c.status==="not_applicable"?" (not applicable)":c.informational?" (informational)":""}</b><span>${esc(c.detail)}</span></div>`;
   if(e.ok){
-    if(e.region)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${esc(e.region.code)} · ${esc(e.region.name)}<small>EPA eGRID subregion for ZIP ${esc(e.region.zip)} (Power Profiler ZIP table)</small></span></button>`;
-    if(e.candidates)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${e.candidates.map(c=>esc(c.code)).join(" or ")}<small>EPA lists this ZIP in more than one subregion. Confirm with the serving utility.</small></span></button>`;
+    if(e.region)h+=`<button class="row" data-f="service_zip"><span class="l">Grid</span><span class="v">${esc(e.region.code)} · ${esc(e.region.name)}<small>EPA eGRID subregion for ZIP ${esc(e.region.zip)} (Power Profiler ZIP table)</small></span></button>`;
+    if(e.candidates)h+=`<button class="row" data-f="service_zip"><span class="l">Grid</span><span class="v">${e.candidates.map(c=>esc(c.code)).join(" or ")}<small>EPA lists this ZIP in more than one subregion. Confirm with the serving utility.</small></span></button>`;
     const fv=e.factor.value!=null?`${fmt(e.factor.value,e.factor.value<10?5:3)} ${esc(e.factor.unit)}`:e.candidates.map(c=>`${esc(c.code)} ${fmt(c.lbPerMWh,3)}`).join(" · ")+` ${esc(e.factor.unit)}`;
     h+=`<button class="row" data-f="usage"><span class="l">Emission factor</span><span class="v">${fv}<small>${esc(e.factor.source.label)}</small></span></button>`;
     h+=`<button class="row" data-f="usage"><span class="l">Calculation</span><span class="v">${esc(e.formula)}</span></button>`;
   }
-  const blockers=d.issues.filter(i=>i.level==="blocker"),reviews=d.issues.filter(i=>i.level==="review");
+  const blockers=d.issues.filter(i=>i.level==="blocker"),reviews=d.issues.filter(i=>i.level==="review"),notes=d.issues.filter(i=>i.level==="info");
   if(!e.ok&&!blockers.length)h+=`<div class="chk"><b>No total</b><span>${esc(e.reason)}</span></div>`;
-  if(d.issues.length)h+=`<ul class="issues">${blockers.map(i=>`<li class="blocker"><b>Blocks the calculation:</b> ${esc(i.message)}</li>`).join("")}${reviews.map(i=>`<li><b>Needs review:</b> ${esc(i.message)}</li>`).join("")}</ul>`;
+  if(d.issues.length)h+=`<ul class="issues">${blockers.map(i=>`<li class="blocker"><b>Blocks the calculation:</b> ${esc(i.message)}</li>`).join("")}${reviews.map(i=>`<li><b>Needs review:</b> ${esc(i.message)}</li>`).join("")}${notes.map(i=>`<li class="info"><b>Note:</b> ${esc(i.message)}</li>`).join("")}</ul>`;
   const lbl=e.ok?`${esc(e.scope)} emissions, this bill`:"Emissions";
   let num="—";
   if(e.ok)num=e.kg!=null?t(e.kg):`${t(e.range.min)}–${t(e.range.max)}`;

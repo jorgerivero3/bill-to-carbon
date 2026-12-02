@@ -8,7 +8,7 @@
 
 ## What it does
 
-1. **Reads the bill.** AI pulls out the utility, service address, billing period and usage, quoting the line each came from.
+1. **Reads the bill.** AI pulls out the usage, billing period and service location (plus the utility and street address as metadata), quoting the line each came from.
 2. **Checks the reading.** Code confirms every value is printed on the bill exactly as reported, derives the unit, fuel, state and ZIP from the bill text itself, and checks the bill's own math.
 3. **Does the math.** Code maps the service ZIP to its EPA eGRID subregion and calculates emissions from official EPA factors.
 4. **Says how sure it is.** Every report is **Verified**, **Needs review** or **Unable to calculate**, with the reasons listed.
@@ -48,11 +48,13 @@ Each run reports the model used, latency and token counts.
 
 | State | Meaning | Total shown |
 |---|---|---|
-| **Verified** | Every required input (usage, unit, fuel, billing period, service ZIP and its grid region) was found on the bill and passed every applicable check. | The emissions total. |
-| **Needs review** | A number can be computed, but something needs a person: low OCR confidence, a failed meter or charge check, an AI answer that disagrees with the bill, a ZIP EPA lists in more than one grid region, an unusual billing period, or an address with no "service address" label. | Labeled **provisional**, never as verified. A ZIP split across grid regions shows a range, one figure per candidate region, not a single total. |
-| **Unable to calculate** | A required input is missing, rejected (quote not on the bill, value not in the quote, remit-to address, historical usage, reversed dates…), or unsupported (unit, ZIP not in EPA's table, negative net usage). | None. The blocking reasons are listed. |
+| **Verified** | Every required input passed every applicable check. Required means needed by the methodology: usage, unit, billing period, and, for electricity only, a service ZIP with one eGRID subregion. | The emissions total. |
+| **Needs review** | A number can be computed, but something needs a person: low OCR confidence on a required input, a failed meter or charge check, an AI answer that disagrees with the bill, a service ZIP the bill doesn't establish unambiguously (e.g. a second unlabeled ZIP), a ZIP EPA lists in more than one grid region, a ZIP/state mismatch, or an unusual billing period. | Labeled **provisional**, never as verified. A ZIP split across grid regions shows a range, one figure per candidate region, not a single total. |
+| **Unable to calculate** | A required input is missing, rejected (quote not on the bill, value not in the quote, historical usage, reversed dates…), or unsupported (unit, ZIP not in EPA's table, negative net usage). For electricity: no service ZIP can be established, e.g. the bill's only ZIPs are mailing or remit-to addresses. | None. The blocking reasons are listed. |
 
-The API response carries `state`, plus separate `extraction.status` (`complete` / `partial` / `failed`) and `calculation.status` (`verified` / `provisional` / `not_calculated`), the derived inputs with their source lines, every check with `pass` / `fail` / `not_applicable`, and a list of `issues`, each tagged `blocker` or `review`. A check whose inputs aren't on the bill (for example, no single rate line) is `not_applicable`, never counted as passed.
+**Minimum sufficient evidence.** The report asks only for what its methodology needs. The street address, city, customer name and utility name are descriptive metadata: shown when read, never required, and they can't make a report "needs review" or "unable". For natural gas, the factor is the same everywhere, so all address and geographic information is informational.
+
+The API response carries `state`, plus separate `extraction.status` (`complete` / `partial` / `failed`) and `calculation.status` (`verified` / `provisional` / `not_calculated`), the derived inputs with their source lines, every check with `pass` / `fail` / `not_applicable`, and a list of `issues`, each tagged `blocker`, `review` or `info` (`info` never changes the state; also listed in `notes`). A check whose inputs aren't on the bill (for example, no single rate line) is `not_applicable`, never counted as passed.
 
 **"Verified" refers to internal data validation against the uploaded bill. It is not independent third-party verification or assurance of emissions.**
 
@@ -76,7 +78,20 @@ Usage must also be finite and not a dollar amount or percentage. Negative net us
 
 **Unit and fuel.** The unit is read next to the usage number, in its cell, on its line, or in a column header just above (as on the realistic sample's meter table). Fuel follows from the unit (kWh → electricity, therms → natural gas). If the AI's unit or fuel disagrees, the bill wins and the report needs review. Only kWh and therms are calculated; CCF, MCF, MWh and others are recognized and reported as unsupported.
 
-**Service address.** The state and ZIP are parsed from the quoted line (or, flagged for review, a line just below). The nearest labeled line at or above decides service vs mailing: "Service address", "Service for", "Premises" vs "Remit to", "PO Box", "Mailing address", "Billing address". PO Boxes are never service locations. Address words the AI returns must appear on the bill near the quote. The ZIP must match its state in EPA's ZIP data.
+**Service location (electricity).** The calculation needs one thing from the address: the service ZIP, to find the eGRID subregion. Code finds every ZIP on the bill (`TX 79902`, `Service ZIP: 79902`, …) and classifies it by the nearest label at or before it (its own cell, cells to its left, then lines above): service ("Service address", "Service for", "Premises", "Service location"), mailing ("Remit to", "PO Box", "Mailing address", "Billing address", "Payable to"), or unlabeled. Then:
+
+| Bill evidence | Result |
+|---|---|
+| One service-labeled ZIP | Used. If the AI quoted a different address (e.g. the remit-to), review. |
+| No label, the quoted ZIP is the only non-mailing ZIP | Used, no review: a label isn't required. |
+| No label, the quoted ZIP plus other non-mailing ZIPs | Used, review (genuine ambiguity). |
+| Nothing quoted, one non-mailing ZIP | Used, review (not confirmed by the read). |
+| Several service-labeled ZIPs | Review if the read picked one of them, otherwise unable. |
+| Only mailing/remit-to ZIPs, or none | Unable. A mailing ZIP is never used. |
+
+The ZIP's line counts as evidence for OCR confidence and highlighting. When a state is printed with the ZIP, it must match EPA's ZIP data (review if not); when it isn't, the state is taken from EPA's ZIP data and labeled as such. The full street address, city and customer name aren't required. If the AI returns them, they're checked against the bill and shown, but any problem is only a note.
+
+**Service location (natural gas).** Reported when available, with the same checks, but every result is informational: a missing, unconfirmed or mailing address can't change a gas report's state.
 
 **Billing period.** Both dates must be real calendar dates printed in their quotes (formats like `Sep 19, 2026`, `09/19/26`, `2026-09-19`, and year-less ranges like `Aug 15 – Sep 14, 2026`). Reversed, same-day or >100-day periods block the calculation; periods outside 20–40 days, in the future, or disagreeing with a printed day count need review.
 
@@ -154,7 +169,7 @@ Uploads (up to 4 MB) are processed in memory and never stored. The bill's text i
 - Location-based Scope 2 only: no market-based (utility-specific) factors, and grid transmission losses (Scope 3) aren't included.
 - eGRID2023 describes 2023 generation. It's EPA's latest release, but it lags the bill year; that's standard practice, and the dataset year is shown on every report.
 - ZIP → state checks use EPA's 2018 Power Profiler `zip.csv` (the file its web tool still loads). Newer ZIPs simply aren't checked; they're never failed for it.
-- Address labeling is heuristic: an unusual layout can send a correct service address to review (never to "Verified" on a remit-to address).
+- Service/mailing labeling is heuristic. An unusual layout can send a correct service ZIP to review or, if every ZIP on the bill looks like a mailing address, to "unable". A ZIP classified as mailing is never used. A bill that prints no service address at all, only an unlabeled customer mailing address, can't be told apart from one where the two are the same; the single unlabeled ZIP is used.
 - One meter, one usage figure per bill. Multi-meter, demand (kW), time-of-use and net-metered bills need review or manual entry.
 - CCF/MCF gas bills aren't calculated yet: they need the bill's own therm conversion (BTU) factor.
 
