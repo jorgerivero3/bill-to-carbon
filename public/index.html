@@ -101,8 +101,9 @@ h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margi
 .hl{position:absolute;border-radius:3px;background:rgba(0,113,227,.14);box-shadow:0 0 0 1.5px rgba(0,113,227,.55);pointer-events:none;transition:box-shadow .2s,background .2s}
 .hl.on{background:rgba(0,113,227,.28);box-shadow:0 0 0 3px var(--blue)}
 .hl.bad{background:rgba(194,94,0,.14);box-shadow:0 0 0 1.5px var(--warn)}
-.chk{font-size:13px;margin:4px 0;display:flex;gap:8px}
-.chk b{font-weight:600;white-space:nowrap}
+.chk{font-size:13px;margin:6px 0;display:flex;flex-wrap:wrap;column-gap:8px}
+.chk b{font-weight:600}
+.chk span{color:var(--mute)}
 .meta{font-size:12px;color:var(--mute);margin-top:12px}
 footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 footer a{color:var(--blue)}
@@ -350,7 +351,7 @@ function cell(f,show){
 }
 function renderReport(d){
   const F=d.fields,e=d.emissions;
-  const period={...F.period_start,status:F.period_start.status==="ok"&&F.period_end.status==="ok"?"ok":F.period_start.status!=="ok"?F.period_start.status:F.period_end.status,reason:F.period_start.reason||F.period_end.reason,quote:[F.period_start.quote,F.period_end.quote].filter(Boolean).join(" … "),conf:Math.min(F.period_start.conf??1,F.period_end.conf??1)};
+  const period={...F.period_start,status:F.period_start.status==="ok"&&F.period_end.status==="ok"?"ok":F.period_start.status!=="ok"?F.period_start.status:F.period_end.status,reason:F.period_start.reason||F.period_end.reason,quote:[...new Set([F.period_start.quote,F.period_end.quote].filter(Boolean))].join(" … "),conf:Math.min(F.period_start.conf??1,F.period_end.conf??1)};
   const shown={utility:F.utility.value,service_address:F.service_address.value,period:`${F.period_start.value||"?"} to ${F.period_end.value||"?"}`,usage:F.usage.value!=null?`${fmt(F.usage.value)} ${F.usage.unit||""}`:""};
   const src={utility:F.utility,service_address:F.service_address,period,usage:F.usage};
   let h=`<div class="sec">Read from the bill <span class="who">AI</span></div>`;
