@@ -127,6 +127,22 @@ h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margi
 .chk b{font-weight:600}
 .chk span{color:var(--mute)}
 .meta{font-size:12px;color:var(--mute);margin-top:12px}
+/* report states: blue = verified, orange = needs review, neutral = unable */
+.state{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:980px;padding:3px 10px;white-space:nowrap}
+.badge.verified{background:var(--blue2);color:var(--blue)}
+.badge.needs_review{background:var(--warnbg);color:var(--warn)}
+.badge.unable{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.state p{margin:0;font-size:13px;color:var(--mute);flex:1 1 220px}
+.chk.na b,.chk.na span{color:var(--mute);font-weight:400}
+.chk.fail b{color:var(--warn)}
+.issues{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.issues li{font-size:13px;border-radius:8px;padding:6px 10px;background:var(--warnbg);color:var(--warn)}
+.issues li.blocker{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.issues li b{font-weight:600}
+.total.prov .n{color:var(--warn)}
+.total.prov .tag,.total .tag{display:block;font-size:12px;font-weight:600;color:var(--warn)}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
 .nav{display:flex;gap:18px;align-items:center}
 .nav a.pill{background:var(--blue);color:#fff;font-weight:600;padding:0 18px;min-height:40px;display:inline-flex;align-items:center;border-radius:980px;white-space:nowrap}
 .nav a.pill:hover{background:#0077ed}
@@ -222,22 +238,22 @@ footer a{color:var(--blue)}
 <section class="band sec-how"><div class="wrap"><h2>How it works</h2><div class="how">
   <div><span class="tag">AI</span><h3>Reads the bill</h3><p>A language model pulls out the utility, service address, billing period and usage, and records where on the bill each value was found.</p></div>
   <div><span class="tag">Code</span><h3>Does the math</h3><p>The AI never calculates emissions. Plain code looks up the official EPA emission factor for the local grid and multiplies.</p></div>
-  <div><span class="tag">Checks</span><h3>Shows its work</h3><p>Every number links back to its source. Low-confidence reads, like a smudged scan, are flagged for a person to confirm.</p></div>
+  <div><span class="tag">Checks</span><h3>Shows its work</h3><p>Every number links back to its source. Each report is Verified, Needs review (a provisional number a person must confirm) or Unable to calculate. No guess is ever shown as a verified total.</p></div>
 </div></div></section>
 </main>
 
 <footer class="band"><div class="wrap">
-  <p style="margin:0 0 6px">Sample bills are fictional utilities and customers, made for this demo. Emission factors are real: EPA <a href="https://www.epa.gov/egrid/summary-data">eGRID2023</a> subregion total output CO₂e rates (rev. 2) for electricity, and the EPA GHG Emission Factors Hub for natural gas.</p>
+  <p style="margin:0 0 6px">Sample bills are fictional utilities and customers, made for this demo. Emission factors are real: EPA <a href="https://www.epa.gov/egrid/detailed-data">eGRID2023 (rev. 2)</a> subregion total output CO₂e rates, matched to each address with EPA’s <a href="https://www.epa.gov/egrid/power-profiler">Power Profiler</a> ZIP table, and the <a href="https://www.epa.gov/climateleadership/ghg-emission-factors-hub">EPA GHG Emission Factors Hub (2025)</a> for natural gas. “Verified” means a report passed this tool’s internal checks; it is not third-party assurance.</p>
   <p style="margin:0">Built by Jorge Rivero · <a href="https://jorgecoded.dev">jorgecoded.dev</a></p>
 </div></footer>
 
 <script>
 {
 const S=[
- {tab:"Office · California",utility:"Bay Coast Power",kind:"Electric",customer:"Harbor Street Design Studio",addr:"214 Harbor St, Oakland, CA 94607",city:"Oakland, CA",period:"Sep 1 – Sep 30, 2026",meter:"E-55120",prev:"48,215",curr:"53,035",usage:4820,unit:"kWh",price:"$0.30",amount:"$1,446.00",region:"CAMX",regionName:"WECC California",factor:430.0,conf:.98},
- {tab:"Warehouse · El Paso",utility:"Rio Grande Electric Cooperative",kind:"Electric",customer:"Mesa Vista Logistics",addr:"9800 Gateway Blvd E, El Paso, TX 79927",city:"El Paso, TX",period:"Aug 15 – Sep 14, 2026",meter:"E-30871",prev:"402,118",curr:"420,758",usage:18640,unit:"kWh",price:"$0.12",amount:"$2,236.80",region:"AZNM",regionName:"WECC Southwest",factor:706.2,conf:.97},
- {tab:"Natural gas · El Paso",utility:"Franklin Mountain Gas",kind:"Gas",customer:"Sunland Tortilla Bakery",addr:"5120 Doniphan Dr, El Paso, TX 79932",city:"El Paso, TX",period:"Sep 3 – Oct 2, 2026",meter:"G-11904",prev:"7,731",curr:"9,015",usage:1284,unit:"therms",price:"$0.80",amount:"$1,027.20",gasFactor:5.31,conf:.96},
- {tab:"Blurry scan · Texas",utility:"Hill Country Light & Power",kind:"Electric",customer:"Riverside Print Shop",addr:"1700 E Oltorf St, Austin, TX 78741",city:"Austin, TX",period:"Sep 5 – Oct 4, 2026",meter:"E-77302",prev:"115,402",curr:"124,717",usage:9315,unit:"kWh",price:"$0.11",amount:"$1,024.65",region:"ERCT",regionName:"ERCOT All",factor:736.6,conf:.62,blur:true}
+ {tab:"Office · California",utility:"Bay Coast Power",kind:"Electric",customer:"Harbor Street Design Studio",addr:"214 Harbor St, Oakland, CA 94607",city:"Oakland, CA",period:"Sep 1 – Sep 30, 2026",meter:"E-55120",prev:"48,215",curr:"53,035",usage:4820,unit:"kWh",price:"$0.30",amount:"$1,446.00",region:"CAMX",regionName:"WECC California",zip:"94607",factor:429.983,conf:.98},
+ {tab:"Warehouse · El Paso",utility:"Rio Grande Electric Cooperative",kind:"Electric",customer:"Mesa Vista Logistics",addr:"9800 Gateway Blvd E, El Paso, TX 79927",city:"El Paso, TX",period:"Aug 15 – Sep 14, 2026",meter:"E-30871",prev:"402,118",curr:"420,758",usage:18640,unit:"kWh",price:"$0.12",amount:"$2,236.80",region:"AZNM",regionName:"WECC Southwest",zip:"79927",factor:706.189,conf:.97},
+ {tab:"Natural gas · El Paso",utility:"Franklin Mountain Gas",kind:"Gas",customer:"Sunland Tortilla Bakery",addr:"5120 Doniphan Dr, El Paso, TX 79932",city:"El Paso, TX",period:"Sep 3 – Oct 2, 2026",meter:"G-11904",prev:"7,731",curr:"9,015",usage:1284,unit:"therms",price:"$0.80",amount:"$1,027.20",gasFactor:5.31145,conf:.96},
+ {tab:"Blurry scan · Texas",utility:"Hill Country Light & Power",kind:"Electric",customer:"Riverside Print Shop",addr:"1700 E Oltorf St, Austin, TX 78741",city:"Austin, TX",period:"Sep 5 – Oct 4, 2026",meter:"E-77302",prev:"115,402",curr:"124,717",usage:9315,unit:"kWh",price:"$0.11",amount:"$1,024.65",region:"ERCT",regionName:"ERCOT All",zip:"78741",factor:736.629,conf:.62,blur:true}
 ];
 const $=id=>document.getElementById(id);
 const fmt=(n,d=0)=>n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -245,7 +261,8 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?ms/4:ms));
 let cur=0,run=0,done=false;
 
-function kg(s){return s.gasFactor?s.usage*s.gasFactor:(s.usage/1000)*s.factor/2.20462}
+// Same math as lib/factors.js: EPA eGRID2023 rev. 2 lb/MWh × 0.45359237 kg/lb; GHG Hub 2025 kg/therm.
+function kg(s){return s.gasFactor?s.usage*s.gasFactor:(s.usage/1000)*s.factor*0.45359237}
 
 function tabs(){
  $("tabs").innerHTML=S.map((s,i)=>`<button class="tab" role="tab" aria-selected="${i===cur}" data-i="${i}">${s.tab}</button>`).join("");
@@ -282,21 +299,23 @@ function val(r,s){
   case"utility":return s.utility;
   case"addr":return `${s.city}<small>${s.addr}</small>`;
   case"period":return s.period;
-  case"usage":return `${fmt(s.usage)} ${s.unit}<small>Read with ${Math.round(s.conf*100)}% confidence</small>`+(s.conf<.8?`<span class="flag">Needs review — a person confirms before sending</span>`:"");
-  case"region":return s.gasFactor?`Not applicable<small>Pipeline natural gas, burned on site (Scope 1)</small>`:`${s.region} · ${s.regionName}<small>EPA eGRID subregion for this address (Scope 2)</small>`;
-  case"factor":return s.gasFactor?`${s.gasFactor} kg CO₂e per therm<small>EPA GHG Emission Factors Hub, natural gas</small>`:`${fmt(s.factor,1)} lb CO₂e per MWh<small>EPA eGRID2023, ${s.region} total output rate</small>`;
-  case"emis":return s.gasFactor?`${fmt(s.usage)} therms × ${s.gasFactor} = ${fmt(k)} kg`:`${fmt(s.usage/1000,2)} MWh × ${fmt(s.factor,1)} lb ÷ 2.20462 = ${fmt(k)} kg`;
+  case"usage":return `${fmt(s.usage)} ${s.unit}<small>Read with ${Math.round(s.conf*100)}% confidence · unit printed on the bill</small>`+(s.conf<.8?`<span class="flag">Needs review — a person confirms before sending</span>`:"");
+  case"region":return s.gasFactor?`Not applicable<small>Pipeline natural gas, burned on site (Scope 1)</small>`:`${s.region} · ${s.regionName}<small>EPA Power Profiler: ZIP ${s.zip} is in this eGRID subregion (Scope 2)</small>`;
+  case"factor":return s.gasFactor?`${s.gasFactor} kg CO₂e per therm<small>EPA GHG Emission Factors Hub 2025, natural gas (AR5)</small>`:`${fmt(s.factor,3)} lb CO₂e per MWh<small>EPA eGRID2023 rev. 2, ${s.region} total output rate</small>`;
+  case"emis":return s.gasFactor?`${fmt(s.usage)} therms × ${s.gasFactor} = ${fmt(k)} kg`:`${fmt(s.usage/1000,3)} MWh × ${fmt(s.factor,3)} lb × 0.4536 kg/lb = ${fmt(k)} kg`;
  }
 }
 function report(n){
  const s=S[cur];let h="",last="";
+ const fin=n>ROWS.length,rev=s.conf<.8;
+ if(fin)h+=`<div class="state"><span class="badge ${rev?"needs_review":"verified"}">${rev?"Needs review":"Verified"}</span><p>${rev?"A provisional number was calculated, but the usage needs a person to confirm it.":"All required inputs were found on the bill and passed every applicable check."}</p></div>`;
  ROWS.forEach((r,i)=>{
   if(r.sec!==last){h+=`<div class="sec">${r.sec==="ai"?'Read from the bill <span class="who">AI</span>':'Calculated <span class="who code">Code</span>'}</div>`;last=r.sec}
   const shown=i<n;
   h+=`<button class="row${shown&&i===n-1?' new':''}" data-f="${r.f}" ${shown?'':'disabled'}><span class="l">${r.l}</span><span class="v${shown?'':' empty'}">${shown?val(r,s):'—'}</span></button>`;
  });
- const fin=n>ROWS.length;
- h+=`<div class="total"><span class="u">${s.kind==="Gas"?"Scope 1":"Scope 2 (location-based)"} emissions, this bill</span><span><span class="n" id="tot">${fin?fmt(kg(s)/1000,2):"—"}</span> <span class="u">t CO₂e</span></span></div>`;
+ h+=`<div class="total${fin&&rev?" prov":""}"><span class="u">${s.kind==="Gas"?"Scope 1":"Scope 2 (location-based)"} emissions, this bill${fin&&rev?`<span class="tag">Provisional — confirm the flagged usage before using</span>`:""}</span><span><span class="n" id="tot">${fin?fmt(kg(s)/1000,2):"—"}</span> <span class="u">t CO₂e</span></span></div>`;
+ if(fin)h+=`<p class="note">“Verified” means the inputs passed this tool's internal data checks against the bill. It is not independent third-party verification or assurance of emissions.</p>`;
  $("report").innerHTML=h;
 }
 function reset(){
@@ -323,9 +342,9 @@ async function go(){
  const s=S[cur],t=kg(s)/1000;report(ROWS.length+1);
  const el=$("tot"),t0=performance.now(),D=reduce?1:700;
  (function tick(now){const p=Math.min(1,(now-t0)/D);el.textContent=fmt(t*p,2);if(p<1&&me===run)requestAnimationFrame(tick)})(t0);
- $("rstat").textContent="Done";done=true;
+ $("rstat").textContent=s.conf<.8?"Needs review":"Verified";done=true;
  $("dnudge").hidden=false;
- $("hint").textContent=s.conf<.8?"The usage line was smudged, so it’s flagged for a person to confirm. Click any row to see its source.":"Click any row in the report to see where it came from on the bill.";
+ $("hint").textContent=s.conf<.8?"The usage line was smudged, so the report needs review and the total is provisional until a person confirms it. Click any row to see its source.":"Click any row in the report to see where it came from on the bill.";
  $("run").disabled=false;$("run").textContent="Run again";
 }
 $("run").addEventListener("click",go);
@@ -400,49 +419,77 @@ async function renderFile(file,data){
     const wrap=document.createElement("div");wrap.className="pg";wrap.append(img);v.append(wrap);
     pages.push({el:wrap,w:img.naturalWidth,h:img.naturalHeight});
   }
-  const seen=new Set();
-  for(const [name,f] of Object.entries(data.fields)){
-    if(!f.box)continue;
-    const key=f.page+":"+f.line;
-    const pg=pages[f.page||0];if(!pg)continue;
+  // Every line used as evidence gets a box (including a unit read from a column header, or a ZIP on
+  // the next line). Lines the AI cited for a value that was rejected get an orange box.
+  const boxes=[];
+  for(const [name,list] of Object.entries(data.evidence||{}))for(const e of list)boxes.push({name,...e,bad:e.conf<.8});
+  for(const [name,f] of Object.entries(data.fields))if(f.box&&f.status!=="ok")boxes.push({name,line:f.line,box:f.box,page:f.page,conf:f.conf,bad:true});
+  for(const b of boxes){
+    const key=b.page+":"+b.line;
+    const pg=pages[b.page||0];if(!pg)continue;
     let el=pg.el.querySelector(`[data-k="${key}"]`);
     if(!el){
-      el=document.createElement("div");el.className="hl"+(f.conf<.8?" bad":"");el.dataset.k=key;
+      el=document.createElement("div");el.className="hl";el.dataset.k=key;
       const pad=2;
-      Object.assign(el.style,{left:(f.box.x-pad)/pg.w*100+"%",top:(f.box.y-pad)/pg.h*100+"%",width:(f.box.w+pad*2)/pg.w*100+"%",height:(f.box.h+pad*2)/pg.h*100+"%"});
+      Object.assign(el.style,{left:(b.box.x-pad)/pg.w*100+"%",top:(b.box.y-pad)/pg.h*100+"%",width:(b.box.w+pad*2)/pg.w*100+"%",height:(b.box.h+pad*2)/pg.h*100+"%"});
       pg.el.append(el);
     }
-    el.dataset.f=((el.dataset.f||"")+" "+name).trim();
+    if(b.bad)el.classList.add("bad");
+    el.dataset.f=((el.dataset.f||"")+" "+b.name).trim();
   }
 }
 
 const AI_ROWS=[["utility","Utility"],["service_address","Service location"],["period","Billing period"],["usage","Usage"]];
-function cell(f,show){
+const STATUS_WORD={not_found:"Not on the bill",mismatch:"Doesn't match the bill",invalid:"Rejected"};
+function cell(f,show,extra){
   if(!f||f.status==="missing")return `<span class="v empty">Not found</span>`;
-  if(f.status!=="ok")return `<span class="v">${esc(show)}<span class="flag">Rejected: ${esc(f.reason)}</span></span>`;
-  return `<span class="v">${esc(show)}<small>“${esc(f.quote)}”${f.conf<1?` · ${Math.round(f.conf*100)}% OCR confidence`:""}</small></span>`;
+  if(f.status!=="ok")return `<span class="v">${esc(show)}<span class="flag">${STATUS_WORD[f.status]||"Rejected"}: ${esc(f.reason)}</span></span>`;
+  return `<span class="v">${esc(show)}<small>“${esc(f.quote)}”${extra?` · ${esc(extra)}`:""}${f.conf<1?` · ${Math.round(f.conf*100)}% OCR confidence`:""}</small></span>`;
 }
+const t=(kg,d=2)=>fmt(kg/1000,d);
 function renderReport(d){
-  const F=d.fields,e=d.emissions;
-  const period={...F.period_start,status:F.period_start.status==="ok"&&F.period_end.status==="ok"?"ok":F.period_start.status!=="ok"?F.period_start.status:F.period_end.status,reason:F.period_start.reason||F.period_end.reason,quote:[...new Set([F.period_start.quote,F.period_end.quote].filter(Boolean))].join(" … "),conf:Math.min(F.period_start.conf??1,F.period_end.conf??1)};
-  const shown={utility:F.utility.value,service_address:F.service_address.value,period:`${F.period_start.value||"?"} to ${F.period_end.value||"?"}`,usage:F.usage.value!=null?`${fmt(F.usage.value)} ${F.usage.unit||""}`:""};
+  const F=d.fields,e=d.emissions,D=d.derived||{};
+  const ps=F.period_start,pe=F.period_end;
+  const bad=[ps,pe].find(x=>x.status!=="ok");
+  const period=bad?{...bad,quote:bad.quote}:{...ps,quote:[...new Set([ps.quote,pe.quote].filter(Boolean))].join(" … "),conf:Math.min(ps.conf??1,pe.conf??1)};
+  const shown={
+    utility:F.utility.value,
+    service_address:F.service_address.value,
+    period:`${ps.value||"?"} to ${pe.value||"?"}`+(D.period?` · ${D.period.days} days`:""),
+    usage:F.usage.value!=null?`${fmt(F.usage.value,F.usage.decimals||0)} ${D.unit?.value||""}`:"",
+  };
+  const extra={
+    service_address:D.zip?.value?`${D.state.value} ${D.zip.value} read from the bill`:"",
+    usage:D.unit?.value?`unit ${D.unit.value} ${D.unit.source?.where||""}`:"",
+  };
   const src={utility:F.utility,service_address:F.service_address,period,usage:F.usage};
-  let h=`<div class="sec">Read from the bill <span class="who">AI</span></div>`;
-  for(const [k,l] of AI_ROWS)h+=`<button class="row" data-f="${k==="period"?"period_start period_end":k}"><span class="l">${l}</span>${cell(src[k],shown[k])}</button>`;
+  let h=`<div class="state"><span class="badge ${esc(d.state)}">${esc(d.state_label)}</span><p>${esc(d.summary)}</p></div>`;
+  h+=`<div class="sec">Read from the bill <span class="who">AI</span></div>`;
+  for(const [k,l] of AI_ROWS)h+=`<button class="row" data-f="${k==="period"?"period_start period_end":k}"><span class="l">${l}</span>${cell(src[k],shown[k],extra[k])}</button>`;
   h+=`<div class="sec">Checked and calculated <span class="who code">Code</span></div>`;
-  for(const c of d.checks)h+=`<div class="chk"><b>${c.pass?"✓":"✗"} ${esc(c.name)}</b><span>${esc(c.detail)}</span></div>`;
+  const mark={pass:"✓",fail:"✗",not_applicable:"–"};
+  for(const c of d.checks)h+=`<div class="chk ${c.status==="not_applicable"?"na":c.status}"><b>${mark[c.status]||"•"} ${esc(c.name)}${c.status==="not_applicable"?" (not applicable)":""}</b><span>${esc(c.detail)}</span></div>`;
   if(e.ok){
-    if(e.region)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${esc(e.region.code)} · ${esc(e.region.name)}<small>${e.region.exact?"EPA eGRID subregion for this address":esc(e.region.note||"Approximate region")}</small></span></button>`;
-    h+=`<button class="row" data-f="usage"><span class="l">Emission factor</span><span class="v">${fmt(e.factor.value,e.factor.value<10?2:1)} ${esc(e.factor.unit)}<small>${esc(e.factor.source)}</small></span></button>`;
+    if(e.region)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${esc(e.region.code)} · ${esc(e.region.name)}<small>EPA eGRID subregion for ZIP ${esc(e.region.zip)} (Power Profiler ZIP table)</small></span></button>`;
+    if(e.candidates)h+=`<button class="row" data-f="service_address"><span class="l">Grid</span><span class="v">${e.candidates.map(c=>esc(c.code)).join(" or ")}<small>EPA lists this ZIP in more than one subregion. Confirm with the serving utility.</small></span></button>`;
+    const fv=e.factor.value!=null?`${fmt(e.factor.value,e.factor.value<10?5:3)} ${esc(e.factor.unit)}`:e.candidates.map(c=>`${esc(c.code)} ${fmt(c.lbPerMWh,3)}`).join(" · ")+` ${esc(e.factor.unit)}`;
+    h+=`<button class="row" data-f="usage"><span class="l">Emission factor</span><span class="v">${fv}<small>${esc(e.factor.source.label)}</small></span></button>`;
     h+=`<button class="row" data-f="usage"><span class="l">Calculation</span><span class="v">${esc(e.formula)}</span></button>`;
-  }else h+=`<div class="chk"><b>No total</b><span>${esc(e.reason)}</span></div>`;
-  for(const f of d.flags)h+=`<div><span class="flag">Needs review: ${esc(f)}</span></div>`;
-  h+=`<div class="total"><span class="u">${e.ok?esc(e.scope)+" emissions, this bill":"Emissions"}</span><span><span class="n">${e.ok?fmt(e.kg/1000,2):"—"}</span> <span class="u">t CO₂e</span></span></div>`;
+  }
+  const blockers=d.issues.filter(i=>i.level==="blocker"),reviews=d.issues.filter(i=>i.level==="review");
+  if(!e.ok&&!blockers.length)h+=`<div class="chk"><b>No total</b><span>${esc(e.reason)}</span></div>`;
+  if(d.issues.length)h+=`<ul class="issues">${blockers.map(i=>`<li class="blocker"><b>Blocks the calculation:</b> ${esc(i.message)}</li>`).join("")}${reviews.map(i=>`<li><b>Needs review:</b> ${esc(i.message)}</li>`).join("")}</ul>`;
+  const lbl=e.ok?`${esc(e.scope)} emissions, this bill`:"Emissions";
+  let num="—";
+  if(e.ok)num=e.kg!=null?t(e.kg):`${t(e.range.min)}–${t(e.range.max)}`;
+  const prov=e.ok&&e.status==="provisional";
+  h+=`<div class="total${prov?" prov":""}"><span class="u">${lbl}${prov?`<span class="tag">Provisional — confirm the items above before using</span>`:""}</span><span><span class="n">${num}</span> <span class="u">t CO₂e</span></span></div>`;
+  h+=`<p class="note">${esc(d.verified_means)}</p>`;
   const r=d.run||{};
   h+=`<p class="meta">Read by ${esc(r.model)} in ${fmt((r.totalMs||0)/1000,1)}s · ${fmt(r.inputTokens||0)} input / ${fmt(r.outputTokens||0)} output tokens · ${d.layer.kind==="pdf"?"PDF text layer":"OCR"}, ${d.layer.lineCount} lines</p>`;
   $("lreport").innerHTML=h;
-  $("lrstat").textContent=d.flags.length?`${d.flags.length} to review`:"All checks passed";
-  $("lbstat").textContent="Boxes mark every line the AI quoted";
+  $("lrstat").textContent=d.state==="verified"?"Verified":d.state==="needs_review"?`Needs review · ${reviews.length} item${reviews.length===1?"":"s"}`:"Unable to calculate";
+  $("lbstat").textContent="Boxes mark every line the report relies on";
 }
 $("lreport").addEventListener("click",ev=>{
   const b=ev.target.closest(".row");if(!b)return;

@@ -220,6 +220,8 @@ test("realistic El Paso: correct read is Verified at 2,486 kWh on AZNM ≈ 0.80 
   near(r.emissions.kg, 796.3203482543341);
   assert.equal((r.emissions.kg / 1000).toFixed(2), "0.80");
   assert.ok(r.evidence.usage.length === 2); // the number's line and the header with its unit
+  // The address spans two lines; both are highlighted as evidence.
+  assert.deepEqual(r.evidence.service_address.map((e) => e.line).sort((a, b) => a - b), [R("4410 N Mesa St"), R("El Paso, TX 79902")]);
 });
 
 test("realistic: remittance address mistaken for the service address", () => {
