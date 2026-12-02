@@ -18,10 +18,12 @@
 --paper:light-dark(#ffffff,#1c1c1e);--warn:#c25e00;--warnbg:light-dark(#fff3e5,#3a2510)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-header.top{display:flex;justify-content:space-between;align-items:center;padding:16px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+header.top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px)}
 header.top b{font-weight:600}
 header.top a{color:var(--mute);text-decoration:none}
 h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance;font-weight:700}
@@ -39,6 +41,8 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .stage.solo #rpane{display:none}
 #rpane{animation:slide .45s ease-out}
 @keyframes slide{from{opacity:0;transform:translateX(16px)}}
+.pane-l span:first-child{white-space:nowrap;margin-right:12px}
+.pane-l span:last-child{text-align:right}
 .pane-l{font-size:13px;color:var(--mute);margin:0 0 10px;display:flex;justify-content:space-between}
 /* bill */
 .bill{background:var(--paper);border-radius:6px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);font-size:13px;line-height:1.45;transition:filter .3s}
@@ -105,8 +109,20 @@ h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margi
 .chk b{font-weight:600}
 .chk span{color:var(--mute)}
 .meta{font-size:12px;color:var(--mute);margin-top:12px}
-.nav{display:flex;gap:18px}
-.nav a:first-child{color:var(--blue)}
+.nav{display:flex;gap:18px;align-items:center}
+.nav a.pill{background:var(--blue);color:#fff;font-weight:600;padding:0 18px;min-height:40px;display:inline-flex;align-items:center;border-radius:980px;white-space:nowrap}
+.nav a.pill:hover{background:#0077ed}
+.hero-cta{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:600;text-decoration:none;font-size:16px;margin:-12px 0 28px}
+.hero-cta:hover{text-decoration:underline}
+/* section separation */
+.sec-live{background:var(--soft);border-top:1px solid var(--line)}
+.sec-live .stage{background:var(--bg);border:1px solid var(--line)}
+.sec-live .drop{background:var(--bg)}
+.sec-how{border-top:1px solid var(--line)}
+.sec-how h2{margin-bottom:24px}
+footer{background:var(--soft)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:600px){.nav a:not(.pill){display:none}}
 .cta{background:#1d1d1f;color:#f5f5f7}
 .cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
 .cta h2{color:#fff}
@@ -129,12 +145,13 @@ footer a{color:var(--blue)}
 </style>
 </head>
 <body>
-<header class="top"><b>Bill → Carbon</b><nav class="nav"><a href="#contact">Work with me</a><a href="https://jorgecoded.dev">jorgecoded.dev</a></nav></header>
+<header class="top"><b>Bill → Carbon</b><nav class="nav"><a href="https://jorgecoded.dev">jorgecoded.dev</a><a class="pill" href="#contact">Get your company’s footprint</a></nav></header>
 
 <main>
 <section class="band"><div class="wrap">
   <h1>Utility bill in. Carbon report out.</h1>
   <p class="lede">See how a utility bill becomes an emissions report, with every number traced back to the bill. Then <a href="#live" style="color:var(--blue)">try it on your own bill</a>.</p>
+  <a class="hero-cta" href="#contact">Need this for your company? Let’s talk →</a>
   <div class="controls">
     <div class="tabs" role="tablist" id="tabs"></div>
     <button class="run" id="run">See how it works</button>
@@ -147,7 +164,7 @@ footer a{color:var(--blue)}
   </div>
 </div></section>
 
-<section class="band" id="live"><div class="wrap">
+<section class="band sec-live" id="live"><div class="wrap">
   <h2>Try it on a real bill</h2>
   <p class="lede">The samples above walk through the steps. Upload a bill to run the real pipeline live: AI reads it, code checks every quote and does the math.</p>
   <label class="drop" id="drop">
@@ -184,11 +201,11 @@ footer a{color:var(--blue)}
   </ul>
 </div></section>
 
-<section class="band" style="background:var(--soft)"><div class="wrap how">
+<section class="band sec-how"><div class="wrap"><h2>How it works</h2><div class="how">
   <div><span class="tag">AI</span><h3>Reads the bill</h3><p>A language model pulls out the utility, service address, billing period and usage, and records where on the bill each value was found.</p></div>
   <div><span class="tag">Code</span><h3>Does the math</h3><p>The AI never calculates emissions. Plain code looks up the official EPA emission factor for the local grid and multiplies.</p></div>
   <div><span class="tag">Checks</span><h3>Shows its work</h3><p>Every number links back to its source. Low-confidence reads, like a smudged scan, are flagged for a person to confirm.</p></div>
-</div></section>
+</div></div></section>
 </main>
 
 <footer class="band"><div class="wrap">
