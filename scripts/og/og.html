@@ -1,0 +1,39 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;background:#fff;font-family:Inter,-apple-system,system-ui,sans-serif;color:#1d1d1f;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:1fr 440px;gap:40px;padding:72px 72px 64px;position:relative}
+.brand{font-weight:600;font-size:26px;letter-spacing:-.01em}
+.brand span{color:#0071E3}
+h1{font-size:66px;line-height:1.02;letter-spacing:-.035em;font-weight:700;margin-top:64px}
+p{font-size:28px;color:#6e6e73;margin-top:26px;line-height:1.3;max-width:560px}
+.stage{background:#f5f5f7;border-radius:32px;padding:34px;display:flex;flex-direction:column;justify-content:center;gap:18px;position:relative}
+.bill{background:#fff;border-radius:10px;padding:22px 24px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.07);font-size:17px}
+.bill .u{font-weight:700;font-size:19px;padding-bottom:10px;border-bottom:2px solid #1d1d1f;margin-bottom:10px}
+.ln{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ececf0;color:#3a3a3c}
+.ln:last-child{border:0}
+.hl{background:#e8f1fc;box-shadow:0 0 0 2px #0071E3;border-radius:5px;padding:7px 8px;margin:0 -8px;color:#1d1d1f;font-weight:600}
+.res{background:#fff;border-radius:16px;padding:20px 24px;display:flex;justify-content:space-between;align-items:baseline;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.res .l{font-size:16px;color:#6e6e73}
+.res .n{font-size:46px;font-weight:700;letter-spacing:-.02em;color:#0071E3}
+.res .n small{font-size:18px;color:#6e6e73;font-weight:500;margin-left:6px}
+.arrow{position:absolute;left:50%;top:calc(50% + 46px);transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#0071E3;color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;box-shadow:0 4px 12px rgba(0,113,227,.35)}
+.foot{position:absolute;left:72px;bottom:60px;font-size:20px;color:#6e6e73}
+</style></head><body>
+<div>
+  <div class="brand">Bill <span>→</span> Carbon</div>
+  <h1>Utility bill in.<br>Carbon report out.</h1>
+  <p>AI reads the bill. Code checks every number and does the math.</p>
+</div>
+<div class="stage">
+  <div class="bill">
+    <div class="u">Your electric bill</div>
+    <div class="ln"><span>Billing period</span><span>Sep 19 – Oct 18</span></div>
+    <div class="ln hl"><span>Total usage</span><span>2,486 kWh</span></div>
+    <div class="ln"><span>Amount due</span><span>$444.57</span></div>
+  </div>
+  <div class="arrow">↓</div>
+  <div class="res"><span class="l">Scope 2 emissions</span><span class="n">0.80<small>t CO₂e</small></span></div>
+</div>
+
+</body></html>
