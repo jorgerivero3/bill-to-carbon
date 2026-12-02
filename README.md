@@ -2,6 +2,8 @@
 
 Upload a utility bill, get an emissions report where every number traces back to the bill.
 
+**Live:** [bill.jorgecoded.dev](https://bill.jorgecoded.dev)
+
 **AI reads. Code checks and calculates.** The model is only allowed to extract fields, and each one must quote the exact line it came from. Code then verifies those quotes, cross-checks the bill's own math, and does all emissions arithmetic from EPA factors.
 
 ## How it works
