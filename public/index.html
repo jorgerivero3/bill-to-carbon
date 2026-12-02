@@ -105,6 +105,22 @@ h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margi
 .chk b{font-weight:600}
 .chk span{color:var(--mute)}
 .meta{font-size:12px;color:var(--mute);margin-top:12px}
+.nav{display:flex;gap:18px}
+.nav a:first-child{color:var(--blue)}
+.cta{background:#1d1d1f;color:#f5f5f7}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.cta h2{color:#fff}
+.cta p{color:#a1a1a6;font-size:17px;margin:0 0 10px}
+.cta ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:15px;color:#d2d2d7}
+.cta li::before{content:"✓";color:#2997ff;margin-right:10px;font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.btn{display:inline-flex;align-items:center;margin:0;line-height:1.2;box-sizing:border-box;min-height:44px;padding:12px 22px;border-radius:980px;font:600 16px Inter,system-ui,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.sec{background:rgba(255,255,255,.1);color:#f5f5f7}
+.mail{font-size:14px;color:#a1a1a6}
+.nudge{font-size:13px;margin:10px 0 0}
+.nudge a{color:var(--blue);font-weight:500;text-decoration:none}
+@media(max-width:800px){.cta .wrap{grid-template-columns:minmax(0,1fr)}}
 footer{border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 footer a{color:var(--blue)}
 @media(max-width:800px){.stage{grid-template-columns:minmax(0,1fr)}.how{grid-template-columns:minmax(0,1fr)}}
@@ -113,7 +129,7 @@ footer a{color:var(--blue)}
 </style>
 </head>
 <body>
-<header class="top"><b>Bill → Carbon</b><a href="https://jorgecoded.dev">jorgecoded.dev</a></header>
+<header class="top"><b>Bill → Carbon</b><nav class="nav"><a href="#contact">Work with me</a><a href="https://jorgecoded.dev">jorgecoded.dev</a></nav></header>
 
 <main>
 <section class="band"><div class="wrap">
@@ -126,6 +142,7 @@ footer a{color:var(--blue)}
   <div class="stage solo" id="stage">
     <div><p class="pane-l"><span>The bill</span><span id="bstat"></span></p><div id="bill"></div></div>
     <div id="rpane"><p class="pane-l"><span>The report</span><span id="rstat">Not started</span></p><div class="report" id="report"></div>
+      <p class="nudge" id="dnudge" hidden><a href="#contact">Need this for all your locations? Let’s talk →</a></p>
       <p class="hint" id="hint">Press “See how it works” to run it on this sample.</p></div>
   </div>
 </div></section>
@@ -144,8 +161,27 @@ footer a{color:var(--blue)}
   <div class="stage live-stage" id="lstage" hidden>
     <div><p class="pane-l"><span>Your bill</span><span id="lbstat"></span></p><div id="viewer" class="viewer"></div></div>
     <div><p class="pane-l"><span>The report</span><span id="lrstat"></span></p><div class="report" id="lreport"></div>
+      <p class="nudge"><a href="#contact">Need this for all your locations? Let’s talk →</a></p>
       <p class="hint" id="lhint">Click any row to see where it came from.</p></div>
   </div>
+</div></section>
+
+<section class="band cta" id="contact"><div class="wrap">
+  <div>
+    <h2>Need this for your company?</h2>
+    <p>If a customer has asked for your emissions data, I can turn a year of your utility bills into a Scope 1 and 2 footprint, with every number traced back to a bill.</p>
+    <div class="acts">
+      <a class="btn pri" id="mailto" href="mailto:jorge@jorgecoded.dev?subject=Carbon%20footprint%20for%20my%20company&body=Hi%20Jorge%2C%0A%0AWe%27d%20like%20help%20with%20our%20emissions%20data.%0A%0ACompany%3A%0ANumber%20of%20locations%3A%0A">Email me</a>
+      <button class="btn sec" id="copymail" type="button">Copy email</button>
+      <span class="mail">jorge@jorgecoded.dev</span>
+    </div>
+  </div>
+  <ul>
+    <li>Built for small and mid-size suppliers</li>
+    <li>Electricity and natural gas, every location</li>
+    <li>Ready to paste into customer questionnaires</li>
+    <li>Every figure cites its bill and EPA factor</li>
+  </ul>
 </div></section>
 
 <section class="band" style="background:var(--soft)"><div class="wrap how">
@@ -232,7 +268,7 @@ function reset(){
  run++;done=false;
  $("bill").innerHTML=bill(S[cur]);report(0);tabs();
  $("rstat").textContent="Not started";$("bstat").textContent="";
- $("stage").classList.add("solo");
+ $("stage").classList.add("solo");$("dnudge").hidden=true;
  $("bstat").textContent="Press “See how it works” to turn it into a report";
  $("run").disabled=false;$("run").textContent="See how it works";
 }
@@ -253,6 +289,7 @@ async function go(){
  const el=$("tot"),t0=performance.now(),D=reduce?1:700;
  (function tick(now){const p=Math.min(1,(now-t0)/D);el.textContent=fmt(t*p,2);if(p<1&&me===run)requestAnimationFrame(tick)})(t0);
  $("rstat").textContent="Done";done=true;
+ $("dnudge").hidden=false;
  $("hint").textContent=s.conf<.8?"The usage line was smudged, so it’s flagged for a person to confirm. Click any row to see its source.":"Click any row in the report to see where it came from on the bill.";
  $("run").disabled=false;$("run").textContent="Run again";
 }
@@ -267,6 +304,7 @@ $("report").addEventListener("click",e=>{
  $("hint").textContent=r.sec==="ai"?`“${r.l}” was read from the highlighted spot on the bill.`:`“${r.l}” is calculated by code from the highlighted bill value${fs.length>1?"s":""} and the EPA factor.`;
 });
 reset();
+$("copymail").addEventListener("click",async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText("jorge@jorgecoded.dev");b.textContent="Copied"}catch{b.textContent="jorge@jorgecoded.dev"}setTimeout(()=>b.textContent="Copy email",2000)});
 }
 </script>
 <script type="module">
